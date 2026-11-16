@@ -449,6 +449,11 @@ MG_IsTarget9() {
 	return ((MG_WClass="ZBrush"))
 }
 
+MG_IsTarget10() {
+	global
+	return ((MG_Exe="claude.exe"))
+}
+
 MG_IsExDefault() {
 	return (MG_IsTarget4() || MG_IsTarget6() || MG_IsTarget7() || MG_IsTarget9())
 }
@@ -487,27 +492,37 @@ MG_GetAction_RB_LB__:
 return
 
 MG_Gesture_RB_L_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Ctrl+Alt+←
+		Send, ^!{Left}
+	} else if (!MG_IsExDefault()){
 		;戻る
 		Send, !{Left}
 	}
 return
 
 MG_GetAction_RB_L_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Ctrl+Alt+←"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "戻る"
 	}
 return
 
 MG_Gesture_RB_R_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Ctrl+Alt+→
+		Send, ^!{Right}
+	} else if (!MG_IsExDefault()){
 		;進む
 		Send, !{Right}
 	}
 return
 
 MG_GetAction_RB_R_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Ctrl+Alt+→"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "進む"
 	}
 return
