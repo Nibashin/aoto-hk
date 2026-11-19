@@ -454,6 +454,11 @@ MG_IsTarget10() {
 	return ((MG_Exe="claude.exe"))
 }
 
+MG_IsTarget11() {
+	global
+	return ((MG_Exe="Gemini.exe"))
+}
+
 MG_IsExDefault() {
 	return (MG_IsTarget4() || MG_IsTarget6() || MG_IsTarget7() || MG_IsTarget9())
 }
@@ -604,14 +609,19 @@ MG_GetAction_RB_UD_:
 return
 
 MG_Gesture_RB_UU_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget11()) {
+		;Ctrl+Shift+D
+		Send, ^+d
+	} else if (!MG_IsExDefault()){
 		;Clibor
 		Send, {Control 2}
 	}
 return
 
 MG_GetAction_RB_UU_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget11()) {
+		MG_ActionStr := "Ctrl+Shift+D"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "Clibor"
 	}
 return
