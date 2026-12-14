@@ -66,39 +66,56 @@ class GestureBook {
     }
 }
 
-; 40px ごとに原点を進める。高速移動で飛び越した分も同方向の入力にする。
+; MouseGestureL の MG_Recognition（4方向、FirstLongOnly=1）。
+; 押下位置、直近の移動検出点、現在の方向の起点を別々に保持する。
 class GesturePath {
+    static interval := 20
     path := ""
     cancelled := false
+    previous := ""
+    doubled := false
 
     __New(x, y) {
+        this.startX := this.originX := this.x := x
+        this.startY := this.originY := this.y := y
+    }
+
+    Move(x, y) {
+        if this.cancelled || (x - this.startX)**2 + (y - this.startY)**2 < 12**2
+            return
+        dx := x - this.x
+        dy := y - this.y
+        if dx**2 + dy**2 < 40**2
+            return
+
+        horizontal := Abs(dx) > Abs(dy)
+        direction := horizontal ? (dx > 0 ? "→" : "←") : (dy > 0 ? "↓" : "↑")
+        turn := direction != this.previous
+        longMove := horizontal ? Abs(x - this.originX) >= 800 : Abs(y - this.originY) >= 500
+        if turn || (!this.doubled && longMove) {
+            if StrLen(this.path) >= 4 {
+                this.cancelled := true
+                return
+            }
+            this.path .= direction
+            this.previous := direction
+            this.doubled := !turn
+            this.originX := this.x
+            this.originY := this.y
+        }
+        ; 同方向で矢印が増えない場合も、次の方向判定は今回の座標から。
         this.x := x
         this.y := y
     }
 
-    Move(x, y) {
-        while !this.cancelled {
-            dx := x - this.x
-            dy := y - this.y
-            distance := Max(Abs(dx), Abs(dy))
-            if distance < 40
-                break
-            if StrLen(this.path) >= 4 {
-                this.cancelled := true
-                break
-            }
-            this.path .= Abs(dx) >= Abs(dy) ? (dx > 0 ? "→" : "←") : (dy > 0 ? "↓" : "↑")
-            this.x += dx * 40 / distance
-            this.y += dy * 40 / distance
-        }
-    }
-
-    Hint(entries) {
+    Hint(entries, showList := false) {
         if this.cancelled
             return "取り消し"
         hint := this.path
         if entries.Has(this.path)
-            hint .= "  " entries[this.path].label
+            hint .= " : " entries[this.path].label
+        if !showList
+            return hint
         for path, entry in entries
             if path != this.path && InStr(path, this.path) = 1
                 hint .= "`n" path "  " entry.label
