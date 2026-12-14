@@ -20,6 +20,12 @@ notes.txt
 # Local agent worktrees
 .claude/
 
+# AutoHotkey 本体（setup\install.ps1 が取得する）
+runtime/
+
+# その PC だけの状態・設定・ログ・退避ファイル（公開しない）
+local/
+
 # Backup files
 *.bak
 *~

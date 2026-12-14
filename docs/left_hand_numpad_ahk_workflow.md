@@ -13,9 +13,11 @@ ZBrush 側にはユーザー定義ホットキーが入っている。AHK は ZB
 - 旧ZBrush AHK: `C:\Users\hp_23\Downloads\23_0616_0749_\23_0616_0749_\Zbrush.ahk`
 - 旧ZBrush hotkeys: `C:\Users\hp_23\Downloads\23_0616_0749_\23_0616_0749_\Hotkeys.txt`
 - 現行ZBrush hotkeys: `C:\Users\hp_23\AppData\Roaming\Maxon\Maxon ZBrush 2026_F3C8B4C4\ZStartup\HotKeys\StartupHotkeys.txt`
-- Blender参考実装: `C:\Projects\aoto-hk\blender_simple.ahk`
-- ZBrush整理版: `C:\Projects\aoto-hk\zbrush_simple.ahk`
-- MouseGestureL: `C:\Projects\aoto-hk\MouseGestureL`
+- Blender参考実装: `archive\blender_simple.ahk`
+- ZBrush整理版: `archive\zbrush_simple.ahk`
+- MouseGestureL: `MouseGestureL`
+
+（2026-11-25 追記）Blender / ZBrush 用スクリプトは現在使っていないため `archive\` へ移した。どちらも AutoHotkey v1 の文法。使うときは v2 へ移植して `main.ahk` に組み込む（[spec.md](spec.md) 参照）。このメモの下の方に出てくる `C:\Projects\aoto-hk\...` は当時の PC の絶対パスなので、リポジトリ内の `archive\` に読み替える。
 
 ## 現在の方針
 
