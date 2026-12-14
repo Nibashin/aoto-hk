@@ -40,7 +40,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File setup\uninstall.ps1 -Restore
 | 変換を押しながらのキー割り当て | [keyboard/keys.ahk](keyboard/keys.ahk) の `LAYER` の表 |
 | 機能のオン／オフ、対象外にするウィンドウ | `profiles/_common.ini`、`profiles/home.ini`、`profiles/work.ini` |
 | その PC だけの設定、公開したくない設定 | `local/local.ini`（Git 対象外。なければ作る） |
-| ジェスチャー（第 1 段階の間） | `MouseGestureL/Config/MouseGestureL.ini` と `MG_Config.ahk` の両方 |
+| ジェスチャー | `gestures/default.ahk` と `gestures/<アプリ名>.ahk`。新しいファイルは `core/gestures.ahk` の Load に追加 |
 
 手順：
 
@@ -76,5 +76,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File setup\uninstall.ps1 -Restore
 
 ## 今の段階
 
-第 1 段階（土台とキーボード割り当て）まで実装済み。ジェスチャーは従来の MouseGestureL のまま。
+第 2 段階の v2 ジェスチャーを実装済み。実機確認までは切り戻し用に MouseGestureL を残す。
 続きは `docs/spec.md` の「段階」と「ジェスチャー（第 2 段階の仕様）」を参照。

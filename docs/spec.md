@@ -16,10 +16,10 @@
 | 段階 | 内容 | 状態 |
 |---|---|---|
 | 1 | 土台（起動・プロファイル・導入スクリプト）とキーボード割り当ての v2 移行 | 実装済み |
-| 2 | 自作ジェスチャーエンジンと、今の共通ジェスチャーの移行 | 未着手 |
+| 2 | 自作ジェスチャーエンジンと、今の共通ジェスチャーの移行 | 実装済み、実機確認待ち |
 | 3 | 操作ログの記録と、登録すべきジェスチャーの提案 | 未着手 |
 
-第 1 段階の間、ジェスチャーは従来の MouseGestureL（AutoHotkey v1）を `main.ahk` から起動して使う。
+ジェスチャーは既定で `main.ahk` の中で動かす。従来の MouseGestureL は切り戻し用に残す。
 
 ## 構成
 
@@ -31,7 +31,8 @@ profiles/            PC ごとの設定（_common.ini と、home.ini / work.ini�
 setup/               install.ps1 / doctor.ps1 / update.ps1 / uninstall.ps1
 tests/selftest.ahk   自己診断（キーやマウスに触れない部分のテスト）
 docs/                仕様と作業記録
-MouseGestureL/       従来のジェスチャー（第 2 段階で archive/ へ移す）
+gestures/            共通・アプリ別・プロファイル別のジェスチャー
+MouseGestureL/       従来のジェスチャー（実機確認後に archive/ へ移す）
 archive/             使っていない旧スクリプト
 runtime/             AutoHotkey 本体を置く場所（Git 対象外）
 local/               その PC だけの状態・設定・ログ（Git 対象外）
@@ -69,13 +70,14 @@ local/               その PC だけの状態・設定・ログ（Git 対象外
 | セクション | キー | 意味 |
 |---|---|---|
 | `modules` | `keyboard` | キーボード割り当てを有効にする |
-| `modules` | `legacy_mousegesturel` | 従来の MouseGestureL を起動する（第 1 段階のみ） |
+| `modules` | `gestures` | v2 ジェスチャーを有効にする |
+| `modules` | `legacy_mousegesturel` | 従来の MouseGestureL を起動する。gestures とは排他 |
 | `legacy` | `ahk_v1` | AutoHotkey v1 の実行ファイルの絶対パス。起動と診断の両方で Program Files より優先する。PC 固有のパスは local/local.ini に書く |
 | `startup` | `ui_access` | UI アクセス版で起動する |
 | `keyboard` | `side_button_debounce_ms` | マウスのサイドボタンの二重押し防止（ミリ秒）。0 で無効 |
 | `passthrough` | 任意の名前 | 前面にある間は割り当てを無効にするウィンドウ |
 
-第 2 段階で加えるもの：読み込むジェスチャーファイルの一覧、プロファイル別の上書きファイル（`gestures/@home.ahk` など）。
+`core/gestures.ahk` の GestureBook.Load で登録ファイルを読み込む。共通設定を `gestures/@home.ahk` または `gestures/@work.ahk` の G で上書きできる。アプリ別の設定が最優先。
 
 ## 対象外ウィンドウ
 
@@ -97,6 +99,12 @@ local/               その PC だけの状態・設定・ログ（Git 対象外
 
 ## ジェスチャー（第 2 段階の仕様）
 
+**切り替えと復旧**
+
+1. `setup/doctor.ps1` が通ったらトレイで「再読込」。同じフォルダの MouseGestureL を終了してから v2 の入力を有効にする。
+2. メモ帳で右クリック、選択した文字の ↓ コピーと ↑ 貼り付け、Esc での取り消しを確認する。ブラウザーでは ← と →、PureRef ではサイドボタン2の ←→ を確認する。
+3. 問題があれば Ctrl+Alt+F12 で一時停止。`local/local.ini` の `[modules]` に `gestures=0` と `legacy_mousegesturel=1` を別の行に書く。v1 が必要。プロジェクト直下で `powershell -NoProfile -ExecutionPolicy Bypass -File setup\doctor.ps1 -BeforeStart` を通し、再読込後に通常の診断を行う。
+
 **エンジン**
 - AutoHotkey v2 で自作し、`main.ahk` と同じプロセスで動かす。
 - 4 方向、移動 40 ピクセルで 1 ストローク、最大 4 ストローク、時間切れなし。
@@ -110,6 +118,8 @@ local/               その PC だけの状態・設定・ログ（Git 対象外
 - `gestures/default.ahk` が全アプリ共通。アプリ別は `gestures/<アプリ名>.ahk` に 1 ファイルずつ。
 - 単純なものは 1 行：`G("RB", "←", "戻る", "!{Left}")`。複雑なものは関数で書く。
 - 修飾キーは起点の一部として書く：`G("Ctrl+RB", "↓", …)`。
+- 起点は RB、MB、X1B、X2B またはキー名。修飾キーは Ctrl、Shift、Alt、Win の順。登録のない起点は素通し。右ボタンとの組み合わせは方向の代わりに LB、WheelUp、WheelDown を指定する。
+- `GApp({exe: "example.exe", cls: "Example", title: "編集"}, false)` は指定した条件をすべて満たす窓に適用し、共通設定を無効にする。不要な条件は省略できる。関数には対象のウィンドウハンドルを渡す。
 - アプリの判定は、実行ファイル名・ウィンドウクラス・タイトルの一部。アプリ別が共通より優先。
   アプリ側で「共通ジェスチャーを適用しない」を指定できる。
 - ジェスチャーからアプリを起動するときは、通常の権限で起動する（`core/shellrun.ahk`）。
@@ -118,7 +128,8 @@ local/               その PC だけの状態・設定・ログ（Git 対象外
 - 移すもの：右ボタンの共通ジェスチャーと、アプリ別の上書き（Claude、Gemini、Git Bash、Excel、PureRef）。
 - 移さないもの：ZBrush 用（中ボタン・F2・F17）。`archive/` に保管し、使うときに移す。
 - 捨てるもの：「メール」「ヤフー」の 2 件、空の枠、Internet Explorer 用の設定、MouseGestureL 自体を操作するもの。
-- 右ボタン↑の修飾キー分岐（Ctrl で `d` を送る、など）は、使っているか確認してから決める。
+- 右ボタン↑の修飾キー分岐は未使用のため廃止。Ctrl＋右ボタン↓は Ctrl+Alt+F を送る。
+- ZBrush の旧設定は `archive/ZBrush-gestures.ini` に保存。quickAI の現行 trigger.ahk の呼び出しには v1 が必要。
 
 ## AI エージェントの運用
 

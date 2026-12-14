@@ -12,6 +12,8 @@ SetTitleMatchMode 2
 
 #Include ..\core\config.ahk
 #Include ..\core\legacy.ahk
+#Include ..\core\gestures.ahk
+#Include ..\core\gesture_input.ahk
 #Include ..\core\context.ahk
 #Include ..\core\ime.ahk
 #Include ..\core\shellrun.ahk
@@ -23,6 +25,13 @@ class App {
     static Warn(message) {
         Expect(false, message)
     }
+}
+
+; 無人診断ではエラーをダイアログで止めず、doctor に返す。
+OnError(SelfTestError)
+SelfTestError(err, *) {
+    FileAppend("FAIL " err.Message " (" err.File " " err.Line " 行目)`n", "*", "UTF-8")
+    ExitApp(1)
 }
 
 failures := 0
@@ -89,6 +98,55 @@ for item in Keyboard.LAYER {
 }
 Expect(tableOk, "キー割り当ての表に、欠けや重複がない")
 Expect(Type(Keyboard.Modifiers()) = "String", "修飾キーの読み取りが動く")
+
+; --- ジェスチャー（実際の入力やアクションの実行はしない） -----------------------
+GestureBook.Load()
+plain := {exe: "test.exe", cls: "Window", title: "Test title"}
+defaults := GestureBook.Resolve("RB", plain)
+Expect(defaults.Count = 21 && defaults["←"].action = "!{Left}", "右ボタン共通設定")
+Expect(!defaults.Has("←↑→↓") && !defaults.Has("→↑←↓"), "廃止した操作は登録しない")
+Expect(GestureBook.Resolve("Ctrl+RB", plain)["↓"].action = "^!f", "Ctrl+右ボタンの下方向")
+Expect(!GestureBook.Resolve("Ctrl+RB", plain).Has("↑"), "未使用の上方向の分岐は移行しない")
+Expect(GestureInput.Origin("RB", true, false, true, false) = "", "Alt と右ボタンは素通し")
+Expect(GestureInput.Origin("RB", true, false, false, false) = "Ctrl+RB", "修飾キーを起点に含める")
+Expect(GestureBook.Matches({title: "title"}, plain), "タイトルの部分一致")
+claudeRules := GestureBook.Resolve("RB", {exe: "claude.exe", cls: "", title: ""})
+Expect(claudeRules["←"].action = "^!{Left}" && claudeRules["↑"].action = "^v", "Claude の上書きと共通設定")
+Expect(GestureBook.Resolve("RB", {exe: "Gemini.exe", cls: ""})["↑↑"].action = "^+d", "Gemini")
+Expect(GestureBook.Resolve("RB", {exe: "", cls: "mintty"})["↑"].action = "+{Insert}", "Git Bash")
+Expect(GestureBook.Resolve("RB", {exe: "", cls: "XLMAIN"})["→↓"].action = "!{Enter}", "Excel")
+pure := {exe: "PureRef.exe", cls: ""}
+Expect(!GestureBook.Resolve("RB", pure).Count && GestureBook.Resolve("X2B", pure)["←→"].action = "#{Tab}", "PureRef では共通操作を無効化")
+stroke := GesturePath(-100, 0)
+stroke.Move(-100, -39)
+Expect(stroke.path = "", "40px 未満はクリック")
+stroke.Move(-100, -40)
+Expect(stroke.path = "↑" && InStr(stroke.Hint(defaults), "貼り付け") && InStr(stroke.Hint(defaults), "↑↑→"), "40px で一致と候補を表示")
+stroke.Move(-100, -80)
+stroke.Move(-60, -80)
+Expect(stroke.path = "↑↑→", "同一方向の繰り返しと方向転換")
+stroke.Move(-60, -40)
+Expect(!stroke.cancelled && stroke.path = "↑↑→↓" && !defaults.Has(stroke.path), "未登録の4方向入力")
+stroke.Move(-100, -40)
+Expect(stroke.cancelled, "5ストローク目はキャンセル")
+stroke := GesturePath(0, 0)
+stroke.Move(-85, 0)
+Expect(stroke.path = "←←", "高速移動でも複数ストロークを取得する")
+G("RB", "←", "プロファイル別", "^b")
+Expect(GestureBook.Resolve("RB", plain)["←"].action = "^b" && GestureBook.Resolve("RB", {exe: "Claude.exe"})["←"].action = "^!{Left}", "共通、プロファイル、アプリの順に上書き")
+GApp({title: "Test title"})
+for key in ["F2", "F17", "MB", "X1B"]
+    G(key, "←", "テスト", "^c")
+G("RB", "WheelUp", "ホイール", "^c")
+Expect(GestureBook.Resolve("RB", plain).Has("WheelUp") && GestureBook.Resolve("F17", plain).Has("←"), "ホイールとキーの追加登録")
+GestureInput.active := GestureInput.NewSession("RB", 0, GestureBook.Resolve("RB", plain), 0, 0)
+GestureInput.active.key := "RButton"
+Expect(GestureInput.IsHeld("RButton") && !GestureInput.IsHeld("XButton2"), "入力を開始したボタンだけを捕捉する")
+Expect(GestureInput.CanCombine("LB") && GestureInput.CanCombine("WheelUp") && !GestureInput.CanCombine("WheelDown"), "登録された複合操作だけを捕捉する")
+GestureInput.Cancel()
+Expect(GestureInput.active.track.cancelled && !GestureInput.CanCombine("LB"), "Esc 後はクリックも複合操作も実行しない")
+GestureInput.Reset()
+Expect(!GestureInput.active, "一時停止で入力状態を破棄する")
 
 ; --- 通常権限での起動 ----------------------------------------------------------
 marker := temp "\shellrun.txt"

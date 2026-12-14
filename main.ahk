@@ -16,6 +16,8 @@ InstallKeybdHook       ; 修飾キーの物理状態を正しく読むために�
 #Include core\ime.ahk
 #Include core\shellrun.ahk
 #Include core\legacy.ahk
+#Include core\gestures.ahk
+#Include core\gesture_input.ahk
 #Include core\tray.ahk
 #Include keyboard\keys.ahk
 
@@ -43,7 +45,14 @@ class App {
         Context.Load()
         if Config.Enabled("keyboard")
             Keyboard.Init()
-        Legacy.Start()
+        if Config.Enabled("gestures") {
+            Legacy.Stop()
+            if Legacy.Hwnd()
+                this.Warn("MouseGestureL を停止できないためジェスチャーを切り替えませんでした。")
+            else
+                GestureInput.Init()
+        } else
+            Legacy.Start()
         Tray.Build()
         OnExit(ObjBindMethod(this, "HandleExit"))
         this.Log("起動 プロファイル=" Config.profile " UIアクセス=" (this.IsUiAccess ? "あり" : "なし"))
@@ -62,6 +71,8 @@ class App {
             Tray.Build()
             Legacy.Hwnd()
             Legacy.FindV1()
+            if Config.Enabled("gestures")
+                GestureInput.Init(true)
             FileAppend("smoke: ok プロファイル=" Config.profile "`n", "*", "UTF-8")
             ExitApp(0)
         } catch as e {
@@ -116,6 +127,7 @@ class App {
     }
 
     static ToggleSuspend() {
+        GestureInput.Reset()
         Suspend(-1)
         suspended := A_IsSuspended
         Legacy.SetSuspend(suspended)

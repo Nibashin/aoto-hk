@@ -88,7 +88,14 @@ if ((Get-ConfigValue $config 'startup' 'ui_access' '0') -eq '1') {
 }
 
 # --- 従来の MouseGestureL ----------------------------------------------------
-if ((Get-ConfigValue $config 'modules' 'legacy_mousegesturel' '0') -eq '1') {
+$native = (Get-ConfigValue $config 'modules' 'gestures' '0') -eq '1'
+$legacy = (Get-ConfigValue $config 'modules' 'legacy_mousegesturel' '0') -eq '1'
+Check (-not ($native -and $legacy)) 'ジェスチャー設定に競合はありません' 'gestures と legacy_mousegesturel は同時に有効にできません。'
+if ($native -and -not $BeforeStart) {
+    $oldGestures = @(Get-AhkProcesses (Join-Path $script:RepoRoot 'MouseGestureL\MouseGestureL.ahk'))
+    if ($oldGestures.Count) { Write-Result INFO 'MouseGestureL が稼働中です。トレイから再読込すると v2 に切り替わります。' }
+}
+if ($legacy) {
     $v1 = Resolve-AhkV1Exe $config
     Check ($null -ne $v1) "AutoHotkey v1: $v1" 'legacy_mousegesturel=1 ですが、AutoHotkey v1 が見つかりません。'
     $gestureScript = Join-Path $script:RepoRoot 'MouseGestureL\MouseGestureL.ahk'

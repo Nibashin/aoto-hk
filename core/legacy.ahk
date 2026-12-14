@@ -30,12 +30,14 @@ class Legacy {
     }
 
     static Stop() {
-        if !Config.Enabled("legacy_mousegesturel")
+        if !Config.Enabled("legacy_mousegesturel") && !Config.Enabled("gestures")
             return
         DetectHiddenWindows true
         try {
-            if hwnd := WinExist(this.ScriptPath " ahk_class AutoHotkey")
+            if hwnd := WinExist(this.ScriptPath " ahk_class AutoHotkey") {
                 PostMessage(0x10, 0, 0, , hwnd)    ; WM_CLOSE
+                WinWaitClose(hwnd,, 3)
+            }
         }
         DetectHiddenWindows false
     }
