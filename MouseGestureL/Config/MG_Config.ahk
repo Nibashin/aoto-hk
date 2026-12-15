@@ -85,7 +85,7 @@ MG_DisableWarning=0
 MG_ActvtExclud := []
 MG_MaxLength=8
 MG_Triggers=RB_MB_X1B_X2B_F17_F2
-MG_SubTriggers=LB
+MG_SubTriggers=
 
 
 Goto, MG_RB_End
@@ -354,48 +354,6 @@ return
 MG_F2_End:
 
 
-Goto, MG_LB_End
-
-MG_LB_Enable:
-	if (!MG_AlwaysHook) {
-		MG_LB_HookEnabled := Func("MG_IsHookEnabled_LB")
-		Hotkey, If, % MG_LB_HookEnabled
-	}
-	Hotkey, *LButton, MG_LB_DownHotkey, On
-	Hotkey, *LButton up, MG_LB_UpHotkey, On
-	Hotkey, If
-	MG_LB_Enabled := 1
-return
-
-MG_LB_Disable:
-	Hotkey, *LButton, MG_LB_DownHotkey, Off
-	Hotkey, *LButton up, MG_LB_UpHotkey, Off
-	MG_LB_Enabled := 0
-return
-
-MG_LB_DownHotkey:
-	MG_TriggerDown("LB")
-return
-
-MG_LB_UpHotkey:
-	MG_TriggerUp("LB")
-return
-
-MG_LB_Down:
-	MG_SendButton("LB", "LButton", "Down")
-return
-
-MG_LB_Up:
-	MG_SendButton("LB", "LButton", "Up")
-return
-
-MG_LB_Check:
-	MG_CheckButton("LB", "LButton")
-return
-
-MG_LB_End:
-
-
 Goto, MG_Config_End
 
 
@@ -449,8 +407,13 @@ MG_IsTarget9() {
 	return ((MG_WClass="ZBrush"))
 }
 
+MG_IsTarget10() {
+	global
+	return ((MacActive(MG_HWND)))
+}
+
 MG_IsExDefault() {
-	return (MG_IsTarget4() || MG_IsTarget6() || MG_IsTarget7() || MG_IsTarget9())
+	return (MG_IsTarget4() || MG_IsTarget6() || MG_IsTarget7() || MG_IsTarget9() || MG_IsTarget10())
 }
 
 MG_Gesture_RB_:
@@ -473,60 +436,65 @@ MG_GetAction_RB_:
 	}
 return
 
-MG_Gesture_RB_LB__:
-	if (!MG_IsExDefault()) {
-		;ウィンドウを閉じる
-		PostMessage, 0x0010
-	}
-return
-
-MG_GetAction_RB_LB__:
-	if (!MG_IsExDefault()) {
-		MG_ActionStr := "ウィンドウを閉じる"
-	}
-return
-
 MG_Gesture_RB_L_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac 戻る
+		MacSend("<^{vkDB}", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;戻る
 		Send, !{Left}
 	}
 return
 
 MG_GetAction_RB_L_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 戻る"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "戻る"
 	}
 return
 
 MG_Gesture_RB_R_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac 進む
+		MacSend("<^{vkDD}", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;進む
 		Send, !{Right}
 	}
 return
 
 MG_GetAction_RB_R_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 進む"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "進む"
 	}
 return
 
 MG_Gesture_RB_RR_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac Enter
+		MacSend("{Enter}", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;Enter
 		Send, {Enter}
 	}
 return
 
 MG_GetAction_RB_RR_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac Enter"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "Enter"
 	}
 return
 
 MG_Gesture_RB_U_:
-	if (MG_IsTarget8()) {
+	if (MG_IsTarget10()) {
+		;Mac ペースト
+		MacSend("<^v", MG_HWND)
+	} else if (MG_IsTarget8()) {
 		;Shift+Insertを押す
 		Send, +{Insert}
 	} else if (!MG_IsExDefault()){
@@ -568,7 +536,9 @@ MG_Gesture_RB_U_:
 return
 
 MG_GetAction_RB_U_:
-	if (MG_IsTarget8()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac ペースト"
+	} else if (MG_IsTarget8()) {
 		MG_ActionStr := "Shift+Insertを押す"
 	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "ペースト"
@@ -576,14 +546,19 @@ MG_GetAction_RB_U_:
 return
 
 MG_Gesture_RB_UD_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac 全選択
+		MacSend("<^a", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;Ctrl+Aを押す
 		Send, ^a
 	}
 return
 
 MG_GetAction_RB_UD_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 全選択"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "Ctrl+Aを押す"
 	}
 return
@@ -628,7 +603,10 @@ MG_GetAction_RB_UUD_:
 return
 
 MG_Gesture_RB_D_:
-	if (MG_IsTarget8()) {
+	if (MG_IsTarget10()) {
+		;Mac コピー
+		MacSend("<^c", MG_HWND)
+	} else if (MG_IsTarget8()) {
 		;Ctrl+Insertを押す
 		Send, ^{Insert}
 	} else if (!MG_IsExDefault()){
@@ -657,7 +635,9 @@ MG_Gesture_RB_D_:
 return
 
 MG_GetAction_RB_D_:
-	if (MG_IsTarget8()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac コピー"
+	} else if (MG_IsTarget8()) {
 		MG_ActionStr := "Ctrl+Insertを押す"
 	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "コピー    "
@@ -683,14 +663,19 @@ MG_GetAction_RB_LU_:
 return
 
 MG_Gesture_RB_LR_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac Mission Control
+		MacSend(">^+9", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;windowコントロール
 		Send, #{Tab}
 	}
 return
 
 MG_GetAction_RB_LR_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac Mission Control"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "windowコントロール"
 	}
 return
@@ -711,14 +696,19 @@ MG_GetAction_RB_LRD_:
 return
 
 MG_Gesture_RB_RL_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac 直前のアプリ
+		MacSend("<^{Tab}", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;以前のアクティブウィンドウを復元
 		MG_ActivatePrevWin(1000)
 	}
 return
 
 MG_GetAction_RB_RL_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 直前のアプリ"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "以前のアクティブウィンドウを復元"
 	}
 return
@@ -744,32 +734,45 @@ MG_GetAction_RB_RLD_:
 return
 
 MG_Gesture_RB_LD_:
-	if (!MG_IsExDefault()) {
-		
+	if (MG_IsTarget10()) {
+		;Mac App Exposé
+		MacSend(">^+8", MG_HWND)
+	} else {
+		MG_Cancel()
 	}
 return
 
 MG_GetAction_RB_LD_:
-	if (!MG_IsExDefault()) {
-		
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac App Exposé"
+	} else {
+		MG_ActionStr := ""
 	}
 return
 
 MG_Gesture_RB_RU_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac 同一アプリ内の切替
+		MacSend("<^{sc01A}", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;直前のアクティブウィンドウを復元
 		MG_ActivatePrevWin()
 	}
 return
 
 MG_GetAction_RB_RU_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 同一アプリ内の切替"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "直前のアクティブウィンドウを復元"
 	}
 return
 
 MG_Gesture_RB_RD_:
-	if (MG_IsTarget5()) {
+	if (MG_IsTarget10()) {
+		;Mac 改行
+		MacSend("+{Enter}", MG_HWND)
+	} else if (MG_IsTarget5()) {
 		;改行
 		Send, !{Enter}
 	} else if (!MG_IsExDefault()){
@@ -779,7 +782,9 @@ MG_Gesture_RB_RD_:
 return
 
 MG_GetAction_RB_RD_:
-	if (MG_IsTarget5()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 改行"
+	} else if (MG_IsTarget5()) {
 		MG_ActionStr := "改行"
 	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "Shift+Enter"
@@ -787,51 +792,71 @@ MG_GetAction_RB_RD_:
 return
 
 MG_Gesture_RB_UL_:
-	if (!MG_IsExDefault()) {
-		
+	if (MG_IsTarget10()) {
+		;Mac 左の操作スペース
+		MacSend(">^+6", MG_HWND)
+	} else {
+		MG_Cancel()
 	}
 return
 
 MG_GetAction_RB_UL_:
-	if (!MG_IsExDefault()) {
-		
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 左の操作スペース"
+	} else {
+		MG_ActionStr := ""
 	}
 return
 
 MG_Gesture_RB_UR_:
-	if (!MG_IsExDefault()) {
-		
+	if (MG_IsTarget10()) {
+		;Mac 右の操作スペース
+		MacSend(">^+7", MG_HWND)
+	} else {
+		MG_Cancel()
 	}
 return
 
 MG_GetAction_RB_UR_:
-	if (!MG_IsExDefault()) {
-		
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 右の操作スペース"
+	} else {
+		MG_ActionStr := ""
 	}
 return
 
 MG_Gesture_RB_DL_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac Enter
+		MacSend("{Enter}", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;Enter
 		Send, {Enter}
 	}
 return
 
 MG_GetAction_RB_DL_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac Enter"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "Enter"
 	}
 return
 
 MG_Gesture_RB_DR_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		;Mac 切り取り
+		MacSend("<^x", MG_HWND)
+	} else if (!MG_IsExDefault()){
 		;切り取り
 		Send, ^x
 	}
 return
 
 MG_GetAction_RB_DR_:
-	if (!MG_IsExDefault()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 切り取り"
+	} else if (!MG_IsExDefault()){
 		MG_ActionStr := "切り取り"
 	}
 return
@@ -866,14 +891,19 @@ return
 
 
 MG_Gesture_MB_L_:
-	if (!MG_IsExDefault()) {
-		
+	if (MG_IsTarget10()) {
+		;Mac 左の操作スペース
+		MacSend(">^+6", MG_HWND)
+	} else {
+		MG_Cancel()
 	}
 return
 
 MG_GetAction_MB_L_:
-	if (!MG_IsExDefault()) {
-		
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 左の操作スペース"
+	} else {
+		MG_ActionStr := ""
 	}
 return
 
@@ -1006,7 +1036,10 @@ MG_GetAction_MB_LUD_:
 return
 
 MG_Gesture_MB_LR_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		;Mac フルスクリーン
+		MacSend(">^<^f", MG_HWND)
+	} else if (MG_IsTarget9()) {
 		;Move_brush
 		
 		send ^{F1}
@@ -1016,7 +1049,9 @@ MG_Gesture_MB_LR_:
 return
 
 MG_GetAction_MB_LR_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac フルスクリーン"
+	} else if (MG_IsTarget9()) {
 		MG_ActionStr := "Move_brush"
 	} else {
 		MG_ActionStr := ""
@@ -1078,7 +1113,10 @@ MG_GetAction_MB_LRD_:
 return
 
 MG_Gesture_MB_R_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		;Mac 右の操作スペース
+		MacSend(">^+7", MG_HWND)
+	} else if (MG_IsTarget9()) {
 		;高SubDiv
 		If GetKeyState("Ctrl") {
 			;↓Ctrlとshiftを押している場合
@@ -1127,7 +1165,9 @@ MG_Gesture_MB_R_:
 return
 
 MG_GetAction_MB_R_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 右の操作スペース"
+	} else if (MG_IsTarget9()) {
 		MG_ActionStr := "高SubDiv"
 	} else {
 		MG_ActionStr := ""
@@ -1135,7 +1175,10 @@ MG_GetAction_MB_R_:
 return
 
 MG_Gesture_MB_RL_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		;Mac 直前のアプリ
+		MacSend("<^{Tab}", MG_HWND)
+	} else if (MG_IsTarget9()) {
 		;アプリケーションの移動
 		
 		
@@ -1147,7 +1190,9 @@ MG_Gesture_MB_RL_:
 return
 
 MG_GetAction_MB_RL_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac 直前のアプリ"
+	} else if (MG_IsTarget9()) {
 		MG_ActionStr := "アプリケーションの移動"
 	} else {
 		MG_ActionStr := ""
@@ -1225,7 +1270,10 @@ MG_GetAction_MB_LDU_:
 return
 
 MG_Gesture_MB_U_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		;Mac Mission Control
+		MacSend(">^+9", MG_HWND)
+	} else if (MG_IsTarget9()) {
 		;サブツール↑
 		If GetKeyState("Ctrl") {
 			;↓Ctrlとshiftを押している場合
@@ -1273,7 +1321,9 @@ MG_Gesture_MB_U_:
 return
 
 MG_GetAction_MB_U_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac Mission Control"
+	} else if (MG_IsTarget9()) {
 		MG_ActionStr := "サブツール↑"
 	} else {
 		MG_ActionStr := ""
@@ -1353,7 +1403,10 @@ MG_GetAction_MB_URU_:
 return
 
 MG_Gesture_MB_UD_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		;Mac デスクトップ表示
+		MacSend("{F11}", MG_HWND)
+	} else if (MG_IsTarget9()) {
 		;アペンド
 		
 		if GetKeyState("Alt") {
@@ -1383,7 +1436,9 @@ MG_Gesture_MB_UD_:
 return
 
 MG_GetAction_MB_UD_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac デスクトップ表示"
+	} else if (MG_IsTarget9()) {
 		MG_ActionStr := "アペンド"
 	} else {
 		MG_ActionStr := ""
@@ -1520,7 +1575,10 @@ MG_GetAction_MB_ULU_:
 return
 
 MG_Gesture_MB_D_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		;Mac App Exposé
+		MacSend(">^+8", MG_HWND)
+	} else if (MG_IsTarget9()) {
 		;サブツール↓（非表示削除
 		If GetKeyState("Ctrl") {
 			;↓Ctrlとshiftを押している場合
@@ -1567,7 +1625,9 @@ MG_Gesture_MB_D_:
 return
 
 MG_GetAction_MB_D_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac App Exposé"
+	} else if (MG_IsTarget9()) {
 		MG_ActionStr := "サブツール↓（非表示削除"
 	} else {
 		MG_ActionStr := ""
@@ -1575,7 +1635,10 @@ MG_GetAction_MB_D_:
 return
 
 MG_Gesture_MB_DU_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		;Mac Spotlight
+		MacSend("<^{Space}", MG_HWND)
+	} else if (MG_IsTarget9()) {
 		;ステージを切り替えてフォーカス(ギズモ３D、トランスポーズ切り替え）
 		if GetKeyState("Alt") {    
 		    Send w
@@ -1598,7 +1661,9 @@ MG_Gesture_MB_DU_:
 return
 
 MG_GetAction_MB_DU_:
-	if (MG_IsTarget9()) {
+	if (MG_IsTarget10()) {
+		MG_ActionStr := "Mac Spotlight"
+	} else if (MG_IsTarget9()) {
 		MG_ActionStr := "ステージを切り替えてフォーカス(ギズモ３D、トランスポーズ切り替え）"
 	} else {
 		MG_ActionStr := ""
@@ -2734,7 +2799,7 @@ MG_IsHookEnabled_RB() {
 MG_IsHookEnabled_MB() {
 	global
 	MG_TriggerCount ? : MG_GetMousePosInfo()
-	return (MG_MB_Enabled && (MG_TriggerCount || (!MG_IsDisable() && (MG_IsTarget9()))))
+	return (MG_MB_Enabled && (MG_TriggerCount || (!MG_IsDisable() && (MG_IsTarget10() || MG_IsTarget9()))))
 }
 
 MG_IsHookEnabled_X1B() {
@@ -2759,11 +2824,6 @@ MG_IsHookEnabled_F2() {
 	global
 	MG_TriggerCount ? : MG_GetMousePosInfo()
 	return (MG_F2_Enabled && (MG_TriggerCount || (!MG_IsDisable() && (MG_IsTarget9()))))
-}
-
-MG_IsHookEnabled_LB() {
-	global
-	return (MG_LB_Enabled && MG_TriggerCount)
 }
 
 
