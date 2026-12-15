@@ -59,20 +59,23 @@ class GestureInput {
             ; タスクバーやメニューなど、前面にできないウィンドウのクリックを奪わない。
             if target.cls ~= "^(Shell_TrayWnd|Shell_SecondaryTrayWnd|#32768|tooltips_class32)$" || (WinGetExStyle(hwnd) & 0x08000000)
                 return false
-            for pattern in Context.patterns
-                if WinExist(pattern " ahk_id " hwnd)
-                    return false
-            entries := GestureBook.Resolve(start, target)
+            remote := RemoteMac.Active(hwnd)
+            if !remote {
+                for pattern in Context.patterns
+                    if WinExist(pattern " ahk_id " hwnd)
+                        return false
+            }
+            entries := GestureBook.Resolve(start, target, remote)
             if !entries.Count
                 return false
-            this.pending := this.NewSession(base, hwnd, entries, x, y)
+            this.pending := this.NewSession(base, hwnd, entries, x, y, remote)
             return true
         }
         return false
     }
 
-    static NewSession(trigger, hwnd, entries, x, y) {
-        return {trigger: trigger, hwnd: hwnd, entries: entries, track: GesturePath(x, y), showList: false, leftHeld: false}
+    static NewSession(trigger, hwnd, entries, x, y, remote := false) {
+        return {remote: remote, trigger: trigger, hwnd: hwnd, entries: entries, track: GesturePath(x, y), showList: false, leftHeld: false}
     }
 
     static Begin(base, key, *) {
@@ -208,6 +211,8 @@ class GestureInput {
 
     static Execute(session, path) {
         if !session.entries.Has(path) || !WinActive(session.hwnd) || Context.IsPassthrough()
+            return
+        if session.remote != RemoteMac.Active(session.hwnd)
             return
         action := session.entries[path].action
         Critical("Off")

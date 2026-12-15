@@ -21,6 +21,8 @@ class GestureBook {
         #Include ..\gestures\GitBash.ahk
         #Include ..\gestures\Excel.ahk
         #Include ..\gestures\PureRef.ahk
+        this.remote := this.current := {entries: Map()}
+        #Include ..\gestures\RemoteMac.ahk
         this.overrides := this.current := {entries: Map()}
         if Config.profile = "home" {
             #Include *i ..\gestures\@home.ahk
@@ -50,7 +52,9 @@ class GestureBook {
             && (!criteria.HasOwnProp("title") || InStr(target.title, criteria.title))
     }
 
-    static Resolve(start, target) {
+    static Resolve(start, target, remote := false) {
+        if remote
+            return this.remote.entries.Get(start, Map())
         entries := this.common.entries.Get(start, Map()).Clone()
         for path, entry in this.overrides.entries.Get(start, Map())
             entries[path] := entry

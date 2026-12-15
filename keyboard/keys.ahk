@@ -48,12 +48,28 @@ class Keyboard {
         this.active := (*) => !Context.IsPassthrough()
         this.watchdog := ObjBindMethod(this, "ReleaseStuckModifiers")
 
+        ; 登録操作だけは Chrome の素通し設定より優先する。
+        HotIf((*) => WinActive("ahk_exe chrome.exe ahk_class Chrome_WidgetWin_1"))
+        for left in this.MUHENKAN_KEYS {
+            for right in this.HENKAN_KEYS {
+                Hotkey(left " & " right, ObjBindMethod(RemoteMac, "Toggle", left, right))
+                Hotkey(right " & " left, ObjBindMethod(RemoteMac, "Toggle", right, left))
+            }
+        }
+        HotIf((*) => RemoteMac.Active())
+        Hotkey("^!F8", ObjBindMethod(MacPointer, "Toggle"))
+        Hotkey("^!+F8", ObjBindMethod(MacPointer, "Stop"))
+        Hotkey("$!Tab", (*) => RemoteMac.Dispatch("<^{Tab}"))
+        Hotkey("$!+Tab", (*) => RemoteMac.Dispatch("<^+{Tab}"))
+        for key in this.HENKAN_KEYS
+            Hotkey(key " & m", ObjBindMethod(RemoteMac, "Edit", "m"))
+
         HotIf(this.active)
 
         ; 無変換: 単押しで IME オフ
         for key in this.MUHENKAN_KEYS {
             Hotkey(key, (*) => 0)
-            Hotkey(key " Up", (*) => IME.Set(0))
+            Hotkey(key " Up", (*) => this.Tap(0))
         }
 
         ; 変換: 単押しで IME オン、押しながらで LAYER の割り当て
@@ -63,7 +79,7 @@ class Keyboard {
             for item in this.LAYER {
                 shifted := item.Length >= 3 ? item[3] : ""
                 withModifiers := item.Length >= 4 && item[4]
-                Hotkey(key " & " item[1], ObjBindMethod(this, "Fire", item[2], shifted, withModifiers))
+                Hotkey(key " & " item[1], ObjBindMethod(this, "Fire", item[1], item[2], shifted, withModifiers))
             }
         }
 
@@ -81,11 +97,22 @@ class Keyboard {
 
     static HenkanUp(*) {
         if !this.henkanUsed
-            IME.Set(1)
+            this.Tap(1)
         this.henkanUsed := false
     }
 
-    static Fire(normal, shifted, withModifiers, *) {
+    static Tap(state) {
+        if RemoteMac.held
+            return
+        if RemoteMac.Active()
+            RemoteMac.Dispatch(state ? ">^+j" : ">^+{sc027}")
+        else
+            IME.Set(state)
+    }
+
+    static Fire(key, normal, shifted, withModifiers, *) {
+        if RemoteMac.Active()
+            return RemoteMac.Edit(key)
         this.henkanUsed := true
         if withModifiers
             Send(this.Modifiers() normal)

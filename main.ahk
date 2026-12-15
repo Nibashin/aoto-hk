@@ -13,6 +13,7 @@ InstallKeybdHook       ; 修飾キーの物理状態を正しく読むために�
 
 #Include core\config.ahk
 #Include core\context.ahk
+#Include core\remote_mac.ahk
 #Include core\ime.ahk
 #Include core\shellrun.ahk
 #Include core\legacy.ahk
@@ -128,6 +129,7 @@ class App {
 
     static ToggleSuspend() {
         GestureInput.Reset()
+        RemoteMac.Resume()
         Suspend(-1)
         suspended := A_IsSuspended
         Legacy.SetSuspend(suspended)
@@ -161,6 +163,7 @@ class App {
     }
 
     static HandleExit(reason, code) {
+        RemoteMac.Clear()
         ; 再読込や入れ替えのときは従来のジェスチャーを止めない。明示的な終了のときだけ止める。
         if reason = "Menu" || reason = "Exit"
             Legacy.Stop()

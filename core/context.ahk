@@ -14,6 +14,8 @@ class Context {
     }
 
     static IsPassthrough() {
+        if RemoteMac.Active()
+            return false
         for pattern in this.patterns
             if WinActive(pattern)
                 return true

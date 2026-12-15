@@ -19,6 +19,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -ProfileNa
 
 ## 使い方
 
+Chrome リモート デスクトップで Mac に接続中は、F14＋F15 で [Mac 用のキーとジェスチャー](docs/remote_mac.md) を切り替えられる。
+
 右ボタンを押しながら 40px 以上動かし、離して実行する。← で戻る、→ で進む、↓ でコピー、↑ で貼り付け。
 同じ方向に長く動かすと、横 800px・縦 500px で 2 本目の矢印が付く。入力中に F1 で候補の表示を切り替え、Esc で取り消せる。
 Alt を押しながらの右ドラッグはアプリに渡す。右ボタンを押したまま左クリックするとウィンドウを閉じる。

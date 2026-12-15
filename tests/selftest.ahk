@@ -15,6 +15,7 @@ SetTitleMatchMode 2
 #Include ..\core\gestures.ahk
 #Include ..\core\gesture_input.ahk
 #Include ..\core\context.ahk
+#Include ..\core\remote_mac.ahk
 #Include ..\core\ime.ahk
 #Include ..\core\shellrun.ahk
 #Include ..\keyboard\keys.ahk
@@ -80,6 +81,7 @@ Config.SetActiveProfile("alpha")
 Config.Load()
 Context.Load()
 Expect(Context.patterns.Length = 1, "値を空にした対象外ウィンドウは無効になる")
+Context.patterns := ["ahk_class AotoHK_Missing_" A_ScriptHwnd]
 Expect(!Context.IsPassthrough(), "前面にないウィンドウは対象外と判定しない")
 activeClass := ""
 try activeClass := WinGetClass("A")
@@ -102,6 +104,37 @@ Expect(Type(Keyboard.Modifiers()) = "String", "修飾キーの読み取りが動
 ; --- ジェスチャー（実際の入力やアクションの実行はしない） -----------------------
 GestureBook.Load()
 plain := {exe: "test.exe", cls: "Window", title: "Test title"}
+remoteRb := GestureBook.Resolve("RB", plain, true)
+remoteMb := GestureBook.Resolve("MB", plain, true)
+Expect(remoteRb.Count = 15 && remoteMb.Count = 8, "Mac 専用の23ジェスチャー")
+Expect(!GestureBook.Resolve("MB", plain).Count && !GestureBook.Resolve("Ctrl+RB", plain, true).Count, "Windows と Mac の割り当ては混在しない")
+Expect(remoteMb["↑"].label = "Mission Control" && remoteRb["←↓"].label = "App Exposé", "Mac 画面一覧")
+Expect(RemoteMac.Sequence(">^<^f") = "{RCtrl down}{LCtrl down}f{LCtrl up}{RCtrl up}", "左右 Ctrl の同時入力")
+Expect(RemoteMac.Sequence(">^+9") = "{RCtrl down}{LShift down}9{LShift up}{RCtrl up}", "Mission Control のキー列")
+Expect(RemoteMac.Sequence("<^c") = "{LCtrl down}c{LCtrl up}", "Command に変換するのは左 Ctrl")
+for item in Keyboard.LAYER
+    Expect(RemoteMac.EditKey(item[1], false) != "", "Mac 変換+" item[1])
+Expect(RemoteMac.EditKey("h", true, ">^+") = ">^+{Left}" && RemoteMac.EditKey("0", true) = "+<^{Left}", "Mac 修飾キーと選択")
+Expect(RemoteMac.EditKey("g", true) = "<^{Down}" && RemoteMac.EditKey("r", false) = "<^+z", "Mac 末尾とやり直し")
+Expect(RemoteMac.EditKey("m", false) = ">^+9" && RemoteMac.EditKey("f", false) = ">^{Space}", "Mac 一覧と入力切替")
+for keys in [">^+6", ">^+7", ">^+8", ">^+9", "{F11}", ">^<^f", "<^{Tab}", "<^+{Tab}", "<^{sc01A}"]
+    Expect(RemoteMac.ScreenAction(keys), "Mac 画面操作 " keys)
+Expect(RemoteMac.pauseMs = 570 && !RemoteMac.ScreenAction("<^v") && !RemoteMac.ScreenAction(">^{Space}") && !RemoteMac.ScreenAction("<^{Space}"), "移動制限は画面操作だけ")
+ring := MacPointer.Build()
+Expect(!DllCall("IsWindowVisible", "Ptr", ring.Hwnd) && (WinGetExStyle(ring.Hwnd) & 0x20), "Mac の位置確認リングは入力を透過")
+ring.Destroy()
+sessionGui := Gui(, "Remote test")
+otherGui := Gui(, "Remote test")
+Expect(RemoteMac.Register(sessionGui.Hwnd) && RemoteMac.Registered(sessionGui.Hwnd) && !RemoteMac.Registered(otherGui.Hwnd), "同じタイトルでも登録した窓だけ")
+Expect(!remoteMb["↑"].action.Call(sessionGui.Hwnd), "非アクティブなら送信しない")
+sessionGui.Title := "Other tab"
+Expect(!RemoteMac.Registered(sessionGui.Hwnd), "別タブで停止")
+sessionGui.Title := "Remote test"
+Expect(RemoteMac.Registered(sessionGui.Hwnd), "元のタブで復帰")
+RemoteMac.Clear()
+Expect(!RemoteMac.Registered(sessionGui.Hwnd), "登録解除")
+sessionGui.Destroy()
+otherGui.Destroy()
 defaults := GestureBook.Resolve("RB", plain)
 Expect(defaults.Count = 21 && defaults["←"].action = "!{Left}", "右ボタン共通設定")
 Expect(!defaults.Has("←↑→↓") && !defaults.Has("→↑←↓"), "廃止した操作は登録しない")
