@@ -1,3 +1,5 @@
+#Include copy_probe.ahk
+
 class GestureInput {
     static active := 0
     static ready := false
@@ -84,6 +86,9 @@ class GestureInput {
             return
         session := this.pending
         session.key := key
+        session.checkCopy := !session.remote && base = "RB" && Config.Get("diagnostics", "rb_copy") = "1"
+        if session.checkCopy
+            session.wasActive := !!WinActive(session.hwnd)
         this.active := session
         try {
             if !WinActive(session.hwnd)
@@ -106,6 +111,9 @@ class GestureInput {
         MouseGetPos(&x, &y)
         old := session.track.path
         session.track.Move(x, y)
+        if session.HasOwnProp("checkCopy") && session.checkCopy
+            && CopyProbe.Downward(x - session.track.startX, y - session.track.startY)
+            session.sawDown := true
         if old != session.track.path || session.track.cancelled {
             session.showList := false
             this.Follow()
@@ -186,6 +194,8 @@ class GestureInput {
             return
         }
         this.Reset()
+        if session.HasOwnProp("sawDown") && (session.track.cancelled || session.track.path != "↓")
+            CopyProbe.Skip(session, session.track.cancelled ? "cancelled" : "different-path")
         if session.track.cancelled
             return
         if session.track.path = "" {
@@ -210,17 +220,29 @@ class GestureInput {
     }
 
     static Execute(session, path) {
+        probe := path = "↓" && session.HasOwnProp("checkCopy") && session.checkCopy
         if !session.entries.Has(path) || !WinActive(session.hwnd) || Context.IsPassthrough()
+            || session.remote != RemoteMac.Active(session.hwnd) {
+            if probe
+                CopyProbe.Skip(session, session.entries.Has(path) ? "focus-or-mode" : "unmapped")
             return
-        if session.remote != RemoteMac.Active(session.hwnd)
-            return
+        }
         action := session.entries[path].action
         Critical("Off")
         try {
+            if probe && (action = "^c" || action = "^{Insert}") {
+                CopyProbe.SendCopy(session, action)
+                return
+            }
+            if probe
+                CopyProbe.Skip(session, "other-action")
             if IsObject(action)
                 action.Call(session.hwnd)
-            else
+            else {
+                if action = "^v" && !session.remote
+                    CopyProbe.Paste()
                 Send(action)
+            }
         } catch as err {
             TrayTip(err.Message, "ジェスチャーを実行できません")
         }

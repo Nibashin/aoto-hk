@@ -102,6 +102,10 @@ Expect(tableOk, "キー割り当ての表に、欠けや重複がない")
 Expect(Type(Keyboard.Modifiers()) = "String", "修飾キーの読み取りが動く")
 
 ; --- ジェスチャー（実際の入力やアクションの実行はしない） -----------------------
+Expect(CopyProbe.Downward(3, 20) && !CopyProbe.Downward(42, 10), "RB↓ の短距離候補")
+Expect(CopyProbe.Result(10, 11, 0) = "changed", "コピー直後の更新")
+Expect(CopyProbe.Result(10, 10, 1499) = "" && CopyProbe.Result(10, 10, 1500) = "unchanged", "更新待ちと時間切れ")
+Expect(CopyProbe.Result(0, 0, 0) = "unknown", "取得不可を未更新と区別")
 GestureBook.Load()
 plain := {exe: "test.exe", cls: "Window", title: "Test title"}
 remoteRb := GestureBook.Resolve("RB", plain, true)
