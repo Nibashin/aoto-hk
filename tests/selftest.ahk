@@ -158,11 +158,11 @@ for sign, arrow in Map(-1, "←", 1, "→") {
     copyTrack := GestureInput.NewSession("RB", 0, defaults, 0, 0).track
     copyTrack.Move(0, 40)
     Expect(copyTrack.path = "↓", "RB↓ は40pxでコピー")
-    for width in [40, 80, 100, 122, 149]
+    for width in [40, 80, 100, 122, 150, 152, 159]
         copyTrack.Move(sign * width, 40)
-    Expect(copyTrack.path = "↓" && copyTrack.sidePx = sign * 149, "RB↓" arrow " は149pxまでコピー")
-    copyTrack.Move(sign * 150, 40)
-    Expect(copyTrack.path = "↓" arrow, "RB↓" arrow " は150pxで確定")
+    Expect(copyTrack.path = "↓" && copyTrack.sidePx = sign * 159, "RB↓" arrow " は159pxまでコピー")
+    copyTrack.Move(sign * 160, 40)
+    Expect(copyTrack.path = "↓" arrow, "RB↓" arrow " は160pxで確定")
 }
 copyTrack := GesturePath(0, 0, "RB")
 copyTrack.Move(0, 50)
