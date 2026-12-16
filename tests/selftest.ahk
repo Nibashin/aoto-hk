@@ -11,6 +11,7 @@
 SetTitleMatchMode 2
 
 #Include ..\core\config.ahk
+#Include ..\core\instance.ahk
 #Include ..\core\legacy.ahk
 #Include ..\core\gestures.ahk
 #Include ..\core\gesture_input.ahk
@@ -44,10 +45,34 @@ Expect(condition, name) {
     FileAppend((condition ? "ok   " : "FAIL ") name "`n", "*", "UTF-8")
 }
 
-; --- 設定の読み込み: 一時フォルダに設定一式を作って確かめる --------------------
-temp := A_Temp "\aoto-hk-selftest-" A_TickCount
+; --- 起動・終了: 本物の代わりに入力を一切扱わないテスト用スクリプトを使う ----
+temp := A_Temp "\aoto-hk-selftest-" ProcessExist() "-" A_TickCount
 DirCreate(temp "\profiles")
 DirCreate(temp "\local")
+dummy := temp "\test instance.ahk"
+FileAppend('
+(
+#Requires AutoHotkey v2.0
+#NoTrayIcon
+#SingleInstance Off
+A_TrayMenu.Delete()
+OnExit((reason, *) => FileAppend(reason, A_ScriptDir "\exit.txt"))
+SetTimer(() => ExitApp(1), -8000)
+FileAppend("ready", A_ScriptDir "\ready.txt")
+)', dummy, "UTF-8-RAW")
+Expect(AppInstance.Switch(dummy), "停止中なら起動する")
+Loop 100 {
+    if FileExist(temp "\ready.txt")
+        break
+    Sleep 20
+}
+Expect(AppInstance.Others(dummy " - AutoHotkey").Length = 1, "テスト用の本体を検出する")
+Expect(!AppInstance.Others(dummy ".bak - AutoHotkey").Length, "別のパスのスクリプトは対象外")
+Expect(!AppInstance.Switch(dummy), "起動中なら終了する")
+Expect(FileExist(temp "\exit.txt") && FileRead(temp "\exit.txt") = "Menu", "トレイの終了と同じ後処理が走る")
+Expect(A_TitleMatchMode = 2 && !A_DetectHiddenWindows, "切り替え後にウィンドウの検索設定を戻す")
+
+; --- 設定の読み込み: 一時フォルダに設定一式を作って確かめる --------------------
 FileAppend("; コメント`n[modules]`nkeyboard=1`nlegacy_mousegesturel=0`n`n[passthrough]`nremote=Chrome リモート デスクトップ`ngame=ahk_class Foo`n", temp "\profiles\_common.ini", "UTF-8-RAW")
 FileAppend("[modules]`nlegacy_mousegesturel=1`n[passthrough]`ngame=`n", temp "\profiles\alpha.ini", "UTF-8-RAW")
 FileAppend("[modules]`nkeyboard=0`n", temp "\profiles\beta.ini", "UTF-8-RAW")

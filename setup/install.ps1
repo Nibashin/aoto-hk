@@ -5,13 +5,13 @@
 #   1. AutoHotkey v2 を探す（なければ公式リリースから runtime\ へ取得し、SHA-256 を照合する）
 #   2. 使うプロファイルを local\state.ini に保存する
 #   3. main.ahk の構文を検証する（通らなければ何も変更しない）
-#   4. スタートアップに aoto-hk.lnk を作る
+#   4. 自動起動と、起動・終了キーのショートカットを作る
 #   5. 旧スクリプトを指すショートカットを local\backup\startup\ へ退避する
 #   6. 旧キーボードスクリプトを止めて main.ahk を起動する
 #   7. doctor.ps1 で確認する
 param(
     [string]$ProfileName,    # home / work。初回は必須。2 回目以降は省略すると今の設定のまま
-    [switch]$NoStart         # 自動起動の登録だけ行い、今は起動しない（旧スクリプトも止めない）
+    [switch]$NoStart         # ショートカットの登録だけ行い、今は起動しない（旧スクリプトも止めない）
 )
 
 . (Join-Path $PSScriptRoot 'common.ps1')
@@ -76,6 +76,8 @@ $link.WorkingDirectory = $script:RepoRoot
 $link.Description = 'aoto-hk'
 $link.Save()
 Write-Result OK "自動起動を登録しました: $(Get-MainShortcutPath)"
+Set-ToggleShortcut $exe
+Write-Result OK "起動・終了キー Ctrl+Alt+F11 を登録しました: $(Get-ToggleShortcutPath)"
 
 # 5. 旧スクリプトのショートカットを退避
 $legacy = @(Get-LegacyStartupShortcuts)

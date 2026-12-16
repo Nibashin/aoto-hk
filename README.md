@@ -19,6 +19,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -ProfileNa
 
 ## 使い方
 
+| キー | 動作 |
+|---|---|
+| `Ctrl+Alt+F11` | aoto-hk が終了していれば起動し、起動中なら終了する |
+| `Ctrl+Alt+F12` | 起動したまま、キー割り当てとジェスチャーを一時停止・再開する |
+
+以前の版から更新した PC では、次のコマンドを一度実行すると起動・終了キーを登録できる。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -NoStart
+```
+
 Chrome リモート デスクトップで Mac に接続中は、F14＋F15 で [Mac 用のキーとジェスチャー](docs/remote_mac.md) を切り替えられる。
 
 右ボタンを押しながら 40px 以上動かし、離して実行する。← で戻る、→ で進む、↓ でコピー、↑ で貼り付け。

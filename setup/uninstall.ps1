@@ -18,6 +18,12 @@ if (Test-Path -LiteralPath $shortcut) {
     Write-Result INFO '自動起動は登録されていませんでした'
 }
 
+$toggleShortcut = Get-ToggleShortcutPath
+if (Test-Path -LiteralPath $toggleShortcut) {
+    Remove-Item -LiteralPath $toggleShortcut
+    Write-Result OK '起動・終了キーの登録を外しました'
+}
+
 # 動いている main.ahk を止める
 foreach ($process in @(Get-AhkProcesses (Join-Path $script:RepoRoot 'main.ahk'))) {
     try {

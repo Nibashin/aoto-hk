@@ -65,11 +65,22 @@ $shortcut = Get-StartupShortcuts | Where-Object { $_.Path -eq (Get-MainShortcutP
 $shortcutOk = ($null -ne $shortcut) -and ($shortcut.Arguments.Trim('"') -eq $mainScript) -and ($shortcut.Target -eq $exe) -and (Test-Path -LiteralPath $shortcut.Target)
 Check $shortcutOk '自動起動: スタートアップに aoto-hk.lnk があります' '自動起動が未登録、または別の場所を指しています。setup\install.ps1 を実行してください。'
 
+$togglePath = Get-ToggleShortcutPath
+if (Test-Path -LiteralPath $togglePath) {
+    $shell = New-Object -ComObject WScript.Shell
+    $toggle = $shell.CreateShortcut($togglePath)
+    $toggleOk = ($toggle.TargetPath -eq $exe) -and ($toggle.Arguments -eq ('"{0}" /toggle' -f $mainScript)) -and
+        ($toggle.Hotkey -in @('Alt+Ctrl+F11', 'Ctrl+Alt+F11'))
+    Check $toggleOk '起動・終了キー: Ctrl+Alt+F11' '起動・終了キーの登録が不正です。setup\install.ps1 -NoStart で登録し直してください。'
+} else {
+    Write-Result INFO '起動・終了キーは未登録です。setup\install.ps1 -NoStart で追加できます。'
+}
+
 $legacyShortcuts = @(Get-LegacyStartupShortcuts)
 Check ($legacyShortcuts.Count -eq 0) '旧スクリプトの自動起動は残っていません' "旧スクリプトの自動起動が残っています（二重に動きます）: $(($legacyShortcuts | ForEach-Object { $_.Name }) -join ', ')"
 
 # --- 動作中のプロセス --------------------------------------------------------
-$mainProcesses = @(Get-AhkProcesses $mainScript)
+$mainProcesses = @(Get-AhkProcesses $mainScript | Where-Object { $_.CommandLine -notmatch '\s/(toggle|smoke)\s*$' })
 if (-not $BeforeStart) {
     Check ($mainProcesses.Count -eq 1) "main.ahk が動作中です (PID $(($mainProcesses | ForEach-Object { $_.ProcessId }) -join ', '))" "main.ahk の動作中プロセスが $($mainProcesses.Count) 個です（1 個が正常）。"
 }

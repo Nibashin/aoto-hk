@@ -197,6 +197,23 @@ function Get-MainShortcutPath {
     return (Join-Path (Get-StartupDir) 'aoto-hk.lnk')
 }
 
+# 本体が終了していても Windows が受け取れるよう、スタートメニューに置く。
+function Get-ToggleShortcutPath {
+    return (Join-Path ([Environment]::GetFolderPath('Programs')) 'aoto-hk Toggle.lnk')
+}
+
+function Set-ToggleShortcut {
+    param([string]$Exe)
+    $shell = New-Object -ComObject WScript.Shell
+    $link = $shell.CreateShortcut((Get-ToggleShortcutPath))
+    $link.TargetPath = $Exe
+    $link.Arguments = '"{0}\main.ahk" /toggle' -f $script:RepoRoot
+    $link.WorkingDirectory = $script:RepoRoot
+    $link.Description = 'aoto-hk を起動・終了する'
+    $link.Hotkey = 'CTRL+ALT+F11'
+    $link.Save()
+}
+
 # 旧スクリプトを指しているショートカットだけを返す。
 function Get-LegacyStartupShortcuts {
     return @(Get-StartupShortcuts | Where-Object {

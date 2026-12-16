@@ -9,9 +9,9 @@
 
 SetWorkingDir A_ScriptDir
 SetTitleMatchMode 2    ; ウィンドウタイトルは部分一致
-InstallKeybdHook       ; 修飾キーの物理状態を正しく読むために必要
 
 #Include core\config.ahk
+#Include core\instance.ahk
 #Include core\context.ahk
 #Include core\remote_mac.ahk
 #Include core\ime.ahk
@@ -24,28 +24,36 @@ InstallKeybdHook       ; 修飾キーの物理状態を正しく読むために�
 
 App.Start()
 
-; 非常停止。一時停止中でも、対象外ウィンドウの上でも効く。
-#SuspendExempt
-^!F12:: App.ToggleSuspend()
-#SuspendExempt False
-
 class App {
     static IsUiAccess => InStr(A_AhkPath, "_UIA.exe") > 0
     static LogPath => A_ScriptDir "\local\aoto-hk.log"
 
     static Start() {
-        if A_Args.Length > 0 && A_Args[1] = "/smoke" {
+        mode := A_Args.Length ? A_Args[1] : ""
+        if mode = "/smoke" || mode = "/toggle" {
+            A_IconHidden := true
+            WinSetTitle("aoto-hk helper", A_ScriptHwnd)
+        }
+        if mode = "/smoke" {
             this.Smoke()
             return
         }
         Config.Load()
-        if this.RelaunchWithUiAccess()
+        if this.RelaunchWithUiAccess(mode = "/toggle")
             ExitApp
+        if mode = "/toggle" {
+            try AppInstance.Toggle()
+            catch as e {
+                this.Log("起動・終了の切り替えに失敗しました。" e.Message)
+                ToolTip("aoto-hk の起動・終了に失敗しました。")
+                Sleep 2000
+                ExitApp(1)
+            }
+            ExitApp
+        }
         if !this.ClosePreviousInstances()
             ExitApp
-        Context.Load()
-        if Config.Enabled("keyboard")
-            Keyboard.Init()
+        this.InitInput()
         if Config.Enabled("gestures") {
             Legacy.Stop()
             if Legacy.Hwnd()
@@ -59,16 +67,22 @@ class App {
         this.Log("起動 プロファイル=" Config.profile " UIアクセス=" (this.IsUiAccess ? "あり" : "なし"))
     }
 
+    ; 切り替え用のプロセスが非常停止キーを取らないよう、本体だけで登録する。
+    static InitInput() {
+        InstallKeybdHook
+        Hotkey("$^!F12", (*) => this.ToggleSuspend(), "S")  ; 一時停止中も有効
+        Context.Load()
+        if Config.Enabled("keyboard")
+            Keyboard.Init()
+    }
+
     ; 起動時エラーの確認用（main.ahk /smoke）。
     ; 起動処理を通しで実行し、すぐ終了する。結果は標準出力、失敗なら終了コード 1。
     ; 動いている aoto-hk は止めず、MouseGestureL も起動しない。
     static Smoke() {
-        A_IconHidden := true
         try {
             Config.Load()
-            Context.Load()
-            if Config.Enabled("keyboard")
-                Keyboard.Init()
+            this.InitInput()
             Tray.Build()
             Legacy.Hwnd()
             Legacy.FindV1()
@@ -84,7 +98,7 @@ class App {
 
     ; プロファイルが UI アクセスを求めていて、今が通常版なら、UI アクセス版で起動し直す。
     ; 起動し直したら true を返す。
-    static RelaunchWithUiAccess() {
+    static RelaunchWithUiAccess(toggle) {
         if Config.Get("startup", "ui_access", "0") != "1" || this.IsUiAccess
             return false
         uiaExe := A_ProgramFiles "\AutoHotkey\v2\AutoHotkey64_UIA.exe"
@@ -93,7 +107,7 @@ class App {
             return false
         }
         try {
-            Run('"' uiaExe '" "' A_ScriptFullPath '"')
+            Run('"' uiaExe '" "' A_ScriptFullPath '"' (toggle ? " /toggle" : ""))
             return true
         } catch as e {
             this.Log("UI アクセス版の起動に失敗したため通常版で動作: " e.Message)
@@ -103,14 +117,11 @@ class App {
 
     ; 先に動いているインスタンスを終了させる。終了させられなければ false を返す。
     static ClosePreviousInstances() {
-        ownPid := ProcessExist()
-        DetectHiddenWindows true
-        windows := WinGetList(A_ScriptFullPath " ahk_class AutoHotkey")
         ok := true
-        for hwnd in windows {
+        for hwnd in AppInstance.Others() {
             pid := 0
             try pid := WinGetPID(hwnd)
-            if !pid || pid = ownPid
+            if !pid
                 continue
             try PostMessage(0x10, 0, 0, , hwnd)    ; WM_CLOSE
             if ProcessWaitClose(pid, 3) {
@@ -119,7 +130,6 @@ class App {
                     ok := false
             }
         }
-        DetectHiddenWindows false
         if !ok {
             this.Log("前のインスタンスを終了できなかったため起動を中止")
             MsgBox("先に動いている aoto-hk を終了できませんでした。`nトレイアイコンから「終了」を選んでから、もう一度起動してください。", "aoto-hk", "Icon!")
