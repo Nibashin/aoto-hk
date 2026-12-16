@@ -297,20 +297,42 @@ class GestureActions {
         }
     }
 
-    ; DontSleep の起動引数は製品の表記どおり slep（e は 1 個）。時間は秒単位。
-    static DontSleepArgs(pleaseSleep) {
-        if !pleaseSleep
-            return "-bg please_sleep_mode=0 block_standby=1 enable=1"
-        return "-bg enable=1 please_sleep_mode=1 monitor_mode_slep_sec=300 computer_mode_slep_sec=600"
-            . " upcoming_slep_message=1 upcoming_slep_message_sec=60"
+    static DontSleepWindow(exe) {
+        hidden := A_DetectHiddenWindows
+        try {
+            DetectHiddenWindows true
+            ; 同じタイトルの補助ウィンドウがあるため、所有者のない本体を選ぶ。
+            for hwnd in WinGetList("Don't Sleep ahk_class #32770 ahk_exe " exe) {
+                if !DllCall("GetWindow", "Ptr", hwnd, "UInt", 4, "Ptr")  ; GW_OWNER
+                    return hwnd
+            }
+            return 0
+        } finally {
+            DetectHiddenWindows hidden
+        }
     }
 
-    static StartDontSleep(pleaseSleep) {
+    static OpenDontSleep() {
         exe := Config.Get("dontsleep", "exe")
         SplitPath(exe, , &dir, &ext)
         if ext != "exe" || !FileExist(exe) || DirExist(exe)
             throw Error("DontSleep が見つかりません。local\local.ini の [dontsleep] の exe を確認してください。")
-        ShellRun(exe, this.DontSleepArgs(pleaseSleep), dir)
+        hwnd := this.DontSleepWindow(exe)
+        if !hwnd {
+            ShellRun(exe, "", dir)
+            Loop 50 {
+                Sleep 60
+                if hwnd := this.DontSleepWindow(exe)
+                    break
+            }
+            if !hwnd
+                throw Error("DontSleep の画面が見つかりません。")
+        }
+        if !DllCall("IsWindowVisible", "Ptr", hwnd)
+            WinShow(hwnd)
+        if WinGetMinMax(hwnd) = -1
+            WinRestore(hwnd)
+        WinActivate(hwnd)
     }
 
     static QuickAI(region := false) {

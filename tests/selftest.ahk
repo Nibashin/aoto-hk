@@ -187,33 +187,24 @@ for y in [-80, 80, -80]
 Expect(reloadPath.path = "↑↓↑" && defaults["↑↓"].action = "^a", "再読込と途中のすべて選択を区別")
 defaults["↑↓↑"].action.Call(0)
 Expect(App.reloadRequested && !remoteRb.Has("↑↓↑"), "Windows の右ドラッグ ↑↓↑ で本体に再読込を依頼")
-Expect(!defaults.Has("↑→↑") && !defaults.Has("↓→↓"), "DontSleep 未設定の PC では電源操作を登録しない")
-; テスト用の設定だけで経路と候補を確認する。PC のスリープは実行しない。
+Expect(!defaults.Has("↑→↑"), "DontSleep 未設定の PC では登録しない")
 Config.data["dontsleep"] := Map("exe", temp "\missing\DontSleep_x64.exe")
 GestureBook.Load()
-powerEntries := GestureBook.Resolve("RB", plain)
-for sign, arrow in Map(-1, "↑", 1, "↓") {
-    powerPath := GesturePath(0, 0, "RB")
-    powerPath.Move(0, 40 * sign)
-    powerPath.Move(160, 40 * sign)
-    expected := arrow "→" arrow
-    Expect(InStr(powerPath.Hint(powerEntries, true), expected), "電源操作を途中の候補に表示 " expected)
-    powerPath.Move(160, 80 * sign)
-    Expect(powerPath.path = expected && powerEntries.Has(expected) && IsObject(powerEntries[expected].action), "電源操作の経路 " expected)
-    Expect(!GestureBook.Resolve("RB", plain, true).Has(expected), "Mac モードでは電源操作を除外 " expected)
-}
-Expect(powerEntries["↓→"].action = "^x" && InStr(powerEntries["↓→↓"].label, "無操作"), "切り取りと無操作時のスリープを区別")
-Expect(GestureActions.DontSleepArgs(false) = "-bg please_sleep_mode=0 block_standby=1 enable=1", "↑→↑ はスリープ防止")
-sleepArgs := GestureActions.DontSleepArgs(true)
-Expect(InStr(sleepArgs, "enable=1 please_sleep_mode=1") && InStr(sleepArgs, "monitor_mode_slep_sec=300 computer_mode_slep_sec=600")
-    && InStr(sleepArgs, "upcoming_slep_message=1 upcoming_slep_message_sec=60"), "↓→↓ は無操作5分で消灯、10分でスリープ、60秒前に確認")
-for pleaseSleep in [false, true] {
-    missingReported := false
-    try GestureActions.StartDontSleep(pleaseSleep)
-    catch as err
-        missingReported := InStr(err.Message, "DontSleep が見つかりません")
-    Expect(missingReported, "どちらのモードも DontSleep が見つからなければ通知用エラーを返す")
-}
+withApp := GestureBook.Resolve("RB", plain)
+appPath := GesturePath(0, 0, "RB")
+appPath.Move(0, -40)
+appPath.Move(40, -40)
+Expect(InStr(appPath.Hint(withApp, true), "↑→↑  DontSleep を開く"), "途中の候補に DontSleep の画面表示を案内する")
+appPath.Move(40, -80)
+Expect(appPath.path = "↑→↑" && withApp.Count = defaults.Count + 1 && !withApp.Has("↓→↓"), "DontSleep は ↑→↑ だけを登録")
+Expect(withApp["↓→"].action = "^x" && !GestureBook.Resolve("RB", plain, true).Has("↑→↑"), "切り取りと Mac モードは変更しない")
+hiddenBefore := A_DetectHiddenWindows
+Expect(!GestureActions.DontSleepWindow(Config.Get("dontsleep", "exe")) && A_DetectHiddenWindows = hiddenBefore, "設定と別の場所にある画面は対象外で、検索設定を元に戻す")
+missingReported := false
+try withApp["↑→↑"].action.Call(0)
+catch as err
+    missingReported := InStr(err.Message, "DontSleep が見つかりません")
+Expect(missingReported, "実行ファイルが見つからなければ通知用エラーを返す")
 Config.data.Delete("dontsleep")
 GestureBook.Load()
 Expect(!defaults.Has("←↑→↓") && !defaults.Has("→↑←↓"), "廃止した操作は登録しない")
