@@ -79,7 +79,7 @@ class GesturePath {
     previous := ""
     doubled := false
 
-    static copyTurnPx := 100
+    static copyTurnPx := 150
     sidePx := 0
 
     __New(x, y, start := "") {
