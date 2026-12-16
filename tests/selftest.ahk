@@ -24,6 +24,10 @@ SetTitleMatchMode 2
 ; Legacy が参照する本体の代役。テストでは実際の起動処理を呼ばない。
 class App {
     static IsUiAccess := false
+    static reloadRequested := false
+    static RequestReload(*) {
+        this.reloadRequested := true
+    }
     static Warn(message) {
         Expect(false, message)
     }
@@ -176,7 +180,13 @@ Expect(!RemoteMac.Registered(sessionGui.Hwnd), "登録解除")
 sessionGui.Destroy()
 otherGui.Destroy()
 defaults := GestureBook.Resolve("RB", plain)
-Expect(defaults.Count = 21 && defaults["←"].action = "!{Left}", "右ボタン共通設定")
+Expect(defaults.Count = 22 && defaults["←"].action = "!{Left}", "右ボタン共通設定")
+reloadPath := GesturePath(0, 0, "RB")
+for y in [-80, 80, -80]
+    reloadPath.Move(0, y)
+Expect(reloadPath.path = "↑↓↑" && defaults["↑↓"].action = "^a", "再読込と途中のすべて選択を区別")
+defaults["↑↓↑"].action.Call(0)
+Expect(App.reloadRequested && !remoteRb.Has("↑↓↑"), "Windows の右ドラッグ ↑↓↑ で本体に再読込を依頼")
 Expect(!defaults.Has("↑→↑") && !defaults.Has("↓→↓"), "DontSleep 未設定の PC では電源操作を登録しない")
 ; テスト用の設定だけで経路と候補を確認する。PC のスリープは実行しない。
 Config.data["dontsleep"] := Map("exe", temp "\missing\DontSleep_x64.exe")

@@ -157,6 +157,34 @@ class App {
         Reload()
     }
 
+    ; 右ボタン解放の処理を終えてから診断する。診断中も次のジェスチャーを受け付ける。
+    static reloadPending := false
+
+    static RequestReload(*) {
+        if this.reloadPending
+            return
+        this.reloadPending := true
+        SetTimer(ObjBindMethod(this, "CheckAndReload"), -1)
+    }
+
+    static CheckAndReload() {
+        try {
+            ToolTip("aoto-hk の再読込前に設定を確認中…", , , 2)
+            code := RunWait(this.PowerShellCommand("doctor.ps1"), , "Hide")
+            if code != 0
+                this.Warn("診断に失敗したため再読込しませんでした。トレイの「状態チェック」で確認できます。")
+            else if GestureInput.active || A_IsSuspended
+                this.Warn("操作中または一時停止中のため再読込を中止しました。")
+            else
+                Reload()
+        } catch as err {
+            this.Warn("再読込できませんでした。" err.Message)
+        } finally {
+            ToolTip(, , , 2)
+            this.reloadPending := false
+        }
+    }
+
     ; GitHub から取り込む。検証に通って取り込めたときだけ再読込する。
     static Update(*) {
         code := RunWait(this.PowerShellCommand("update.ps1"))
