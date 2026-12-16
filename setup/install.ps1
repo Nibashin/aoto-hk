@@ -7,10 +7,11 @@
 #   3. main.ahk の構文を検証する（通らなければ何も変更しない）
 #   4. 自動起動と、起動・終了キーのショートカットを作る
 #   5. 旧スクリプトを指すショートカットを local\backup\startup\ へ退避する
-#   6. 旧キーボードスクリプトを止めて main.ahk を起動する
+#   6. 旧キーボードスクリプトを止め、起動前の診断を通して main.ahk を起動する
 #   7. doctor.ps1 で確認する
 param(
-    [string]$ProfileName,    # home / work。初回は必須。2 回目以降は省略すると今の設定のまま
+    [string]$ProfileName,    # home / work。2 回目以降は省略すると今の設定のまま
+    [switch]$Interactive,    # setup.cmd からの初回導入時はプロファイルを対話で選ぶ
     [switch]$NoStart         # ショートカットの登録だけ行い、今は起動しない（旧スクリプトも止めない）
 )
 
@@ -37,6 +38,17 @@ function Install-AhkRuntime {
 
 Write-Host "aoto-hk を導入します ($script:RepoRoot)"
 Write-Host ''
+
+if ($Interactive -and -not $ProfileName -and -not (Get-ActiveProfile)) {
+    Write-Host 'ログオン時の自動起動と、起動・終了キー Ctrl+Alt+F11 を登録します。'
+    Write-Host 'AutoHotkey v2 がなければ、このフォルダにダウンロードします。'
+    do {
+        $choice = Read-Host '1 = 自宅 PC、2 = 貸与 PC、Enter = 中止'
+        if (-not $choice) { exit 1 }
+        if ($choice -eq '1') { $ProfileName = 'home' }
+        if ($choice -eq '2') { $ProfileName = 'work' }
+    } until ($ProfileName)
+}
 
 # 1. AutoHotkey 本体
 $exe = Resolve-AhkExe
@@ -99,10 +111,17 @@ foreach ($process in @(Get-AhkProcesses 'F13_14_20251116.ahk')) {
     Stop-Process -Id $process.ProcessId -Force
     Write-Result OK "旧キーボードスクリプトを停止しました (PID $($process.ProcessId))"
 }
-Start-Process -FilePath $exe -ArgumentList "`"$mainScript`"" -WorkingDirectory $script:RepoRoot
-Start-Sleep -Seconds 4
+$doctor = Join-Path $PSScriptRoot 'doctor.ps1'
+& $doctor -BeforeStart
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+if ($Interactive -and @(Get-AhkProcesses $mainScript).Count -gt 0) {
+    Write-Result INFO '起動中の aoto-hk はそのままにします。'
+} else {
+    Start-Process -FilePath $exe -ArgumentList "`"$mainScript`"" -WorkingDirectory $script:RepoRoot
+    Start-Sleep -Seconds 4
+}
 
 # 7. 確認
 Write-Host ''
-& (Join-Path $PSScriptRoot 'doctor.ps1')
+& $doctor
 exit $LASTEXITCODE

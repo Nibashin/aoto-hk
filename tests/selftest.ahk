@@ -73,12 +73,19 @@ Expect(FileExist(temp "\exit.txt") && FileRead(temp "\exit.txt") = "Menu", "ト�
 Expect(A_TitleMatchMode = 2 && !A_DetectHiddenWindows, "切り替え後にウィンドウの検索設定を戻す")
 
 ; --- 設定の読み込み: 一時フォルダに設定一式を作って確かめる --------------------
+; setup.cmd で選べる両プロファイルを、PC 固有の local.ini がない状態で確認する。
+Config.root := temp
+for initial in ["home", "work"] {
+    FileCopy(A_ScriptDir "\..\profiles\" initial ".ini", temp "\profiles\" initial ".ini")
+    Config.SetActiveProfile(initial)
+    Expect(Config.ReadActiveProfile() = initial, "初回セットアップの選択を読み戻せる: " initial)
+    FileDelete(temp "\profiles\" initial ".ini")
+}
 FileAppend("; コメント`n[modules]`nkeyboard=1`nlegacy_mousegesturel=0`n`n[passthrough]`nremote=Chrome リモート デスクトップ`ngame=ahk_class Foo`n", temp "\profiles\_common.ini", "UTF-8-RAW")
 FileAppend("[modules]`nlegacy_mousegesturel=1`n[passthrough]`ngame=`n", temp "\profiles\alpha.ini", "UTF-8-RAW")
 FileAppend("[modules]`nkeyboard=0`n", temp "\profiles\beta.ini", "UTF-8-RAW")
 FileAppend("[extra]`nKey With Space = 値 = そのまま `n", temp "\local\local.ini", "UTF-8-RAW")
 
-Config.root := temp
 ; 実行ファイルの探索だけを検証し、起動はしない。
 FileAppend("[legacy]`nahk_v1=" A_AhkPath "`n", temp "\local\local.ini", "UTF-8-RAW")
 Config.SetActiveProfile("alpha")

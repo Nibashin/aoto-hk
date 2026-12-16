@@ -91,7 +91,11 @@ Check ($oldKeyboard.Count -eq 0) '旧キーボードスクリプトは動いて�
 # --- UI アクセス -------------------------------------------------------------
 if ((Get-ConfigValue $config 'startup' 'ui_access' '0') -eq '1') {
     $uia = Get-AhkUiAccessExe
-    Check ($null -ne $uia) 'UI アクセス版の AutoHotkey があります' 'ui_access=1 ですが、UI アクセス版 (Program Files\AutoHotkey\v2\AutoHotkey64_UIA.exe) がありません。通常版で動きます。'
+    if ($uia) {
+        Write-Result OK 'UI アクセス版の AutoHotkey があります'
+    } else {
+        Write-Result INFO 'UI アクセス版がないため通常版を使います。管理者権限の画面ではキー割り当てが効かない場合があります。'
+    }
     if (-not $BeforeStart -and $uia -and $mainProcesses.Count -eq 1) {
         $isUia = $mainProcesses[0].CommandLine -like '*_UIA.exe*'
         Check $isUia 'UI アクセス版で動作しています' 'ui_access=1 ですが、通常版で動いています。トレイメニューの「再読込」を試してください。'

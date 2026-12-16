@@ -9,9 +9,19 @@ Windows のキーボード割り当てとマウスジェスチャーをまとめ
 
 ## 導入
 
+クローンしたフォルダの **`setup.cmd` をダブルクリック**し、初回は `1`（自宅 PC）か `2`（貸与 PC）を選ぶ。
+AutoHotkey v2 の準備、ログオン時の自動起動、`Ctrl+Alt+F11` の登録、診断、起動まで行う。
+クローンだけでは Windows に登録されない。
+
+PowerShell からクローンと導入を続けて行う場合は、次の 1 行を実行する。
+
 ```powershell
-git clone https://github.com/Nibashin/aoto-hk.git
-cd aoto-hk
+git clone https://github.com/Nibashin/aoto-hk.git; if ($LASTEXITCODE -eq 0) { .\aoto-hk\setup.cmd }
+```
+
+プロファイルを指定して導入する場合は、クローンしたフォルダで次を実行する。
+
+```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File setup\install.ps1 -ProfileName home
 ```
 

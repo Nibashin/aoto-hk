@@ -25,6 +25,7 @@
 
 ```
 main.ahk             唯一の起動点
+setup.cmd            クローン後の対話式セットアップ
 core/                設定の読み込み、対象外ウィンドウの判定、IME 制御、トレイメニュー
 keyboard/keys.ahk    無変換・変換まわりのキー割り当て
 profiles/            PC ごとの設定（_common.ini と、home.ini / work.ini）
@@ -47,12 +48,19 @@ local/               その PC だけの状態・設定・ログ（Git 対象外
 - AutoHotkey の実行ファイルにはデジタル署名がない。署名のないプログラムを禁止している PC では動かない。
 - ファイルの文字コードは UTF-8。`setup/*.ps1` だけは BOM 付き UTF-8（Windows PowerShell 5.1 が日本語を読めるようにするため）。
 
+## 新しい PC への導入
+
+クローン後、`setup.cmd` を一度実行する。`setup/install.ps1 -Interactive` が初回に
+`1`（home）か `2`（work）を受け付ける。Enter だけなら変更前に中止する。
+プロファイルが保存済みならそのまま使う。自動起動と起動・終了キーをその PC のパスで登録し、
+起動前の診断に通ったら本体を起動する。再実行時、同じフォルダの本体が稼働中なら再起動しない。
+
 ## 起動
 
 - スタートアップフォルダに `aoto-hk.lnk` を 1 本置く。中身は「AutoHotkey 本体 ＋ `main.ahk`」。
 - プロファイルで `ui_access=1` の場合、`main.ahk` は自分自身を UI アクセス版（`AutoHotkey64_UIA.exe`）で起動し直す。
   管理者として動いているウィンドウの上でもキー割り当てが効くようになる。管理者として動くわけではない。
-  UI アクセス版は AutoHotkey を Program Files にインストールした PC にしかない。なければ通常版のまま動く。
+  UI アクセス版は AutoHotkey を Program Files にインストールした PC にしかない。なければ診断でその旨を知らせ、通常版のまま動く。
 - 通常の二重起動では、後から起動した方が前のものを終了させる。
 - 落ちたときの自動復帰はしない。
 
