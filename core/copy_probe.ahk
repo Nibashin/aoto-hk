@@ -17,7 +17,7 @@ class CopyProbe {
     }
 
     static Skip(session, reason) {
-        this.Write("skip=" reason " path=" session.track.path " active=" session.wasActive)
+        this.Write("skip=" reason " path=" session.track.path " side_px=" session.track.sidePx " active=" session.wasActive)
     }
 
     static SendCopy(session, keys) {
@@ -31,7 +31,7 @@ class CopyProbe {
         gap := this.last ? (now - this.last) & 0xFFFFFFFF : -1
         this.last := now
         info := "sent=" keys " gap_ms=" gap " active=" session.wasActive
-            . " busy=" (!!DllCall("GetOpenClipboardWindow", "Ptr"))
+            . " side_px=" session.track.sidePx " busy=" (!!DllCall("GetOpenClipboardWindow", "Ptr"))
         seq := this.Sequence()
         try Send(keys)
         catch as err {

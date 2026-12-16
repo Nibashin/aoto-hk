@@ -79,7 +79,11 @@ class GesturePath {
     previous := ""
     doubled := false
 
-    __New(x, y) {
+    static copyTurnPx := 100
+    sidePx := 0
+
+    __New(x, y, start := "") {
+        this.start := start
         this.startX := this.originX := this.x := x
         this.startY := this.originY := this.y := y
     }
@@ -89,10 +93,17 @@ class GesturePath {
             return
         dx := x - this.x
         dy := y - this.y
+        horizontal := Abs(dx) > Abs(dy)
+        if this.start = "RB" && this.path = "↓" && horizontal {
+            ; 未確定なら基点を動かさず、最後の下方向検出点からの横幅で判定。
+            if Abs(dx) > Abs(this.sidePx)
+                this.sidePx := dx
+            if Abs(dx) < GesturePath.copyTurnPx
+                return
+        }
         if dx**2 + dy**2 < 40**2
             return
 
-        horizontal := Abs(dx) > Abs(dy)
         direction := horizontal ? (dx > 0 ? "→" : "←") : (dy > 0 ? "↓" : "↑")
         turn := direction != this.previous
         longMove := horizontal ? Abs(x - this.originX) >= 800 : Abs(y - this.originY) >= 500

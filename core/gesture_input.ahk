@@ -70,14 +70,14 @@ class GestureInput {
             entries := GestureBook.Resolve(start, target, remote)
             if !entries.Count
                 return false
-            this.pending := this.NewSession(base, hwnd, entries, x, y, remote)
+            this.pending := this.NewSession(base, hwnd, entries, x, y, remote, start)
             return true
         }
         return false
     }
 
-    static NewSession(trigger, hwnd, entries, x, y, remote := false) {
-        return {remote: remote, trigger: trigger, hwnd: hwnd, entries: entries, track: GesturePath(x, y), showList: false, leftHeld: false}
+    static NewSession(trigger, hwnd, entries, x, y, remote := false, start := "") {
+        return {remote: remote, trigger: trigger, hwnd: hwnd, entries: entries, track: GesturePath(x, y, start != "" ? start : trigger), showList: false, leftHeld: false}
     }
 
     static Begin(base, key, *) {
