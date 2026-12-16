@@ -241,7 +241,7 @@ class GestureInput {
             else {
                 if action = "^v" && !session.remote
                     CopyProbe.Paste()
-                Send(action)
+                GestureActions.SendKeys(session, action)
             }
         } catch as err {
             TrayTip(err.Message, "ジェスチャーを実行できません")
@@ -293,6 +293,31 @@ class GestureHint {
 }
 
 class GestureActions {
+    static copyPressMs := 25
+
+    static IsLocalCopy(session, keys) {
+        return !session.remote && session.track.start = "RB" && session.track.path = "↓" && keys = "^c"
+    }
+
+    ; 診断の有無にかかわらず、通常の RB↓ だけ押下時間を確保する。
+    static SendKeys(session, keys) {
+        if !this.IsLocalCopy(session, keys) {
+            Send(keys)
+            return
+        }
+        delay := A_KeyDelay
+        duration := A_KeyDuration
+        previous := A_IsCritical
+        Critical()
+        try {
+            SetKeyDelay(-1, this.copyPressMs)
+            SendEvent("^c")
+        } finally {
+            SetKeyDelay(delay, duration)
+            Critical(previous)
+        }
+    }
+
     static history := []
     static last := 0
 

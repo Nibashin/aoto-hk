@@ -33,7 +33,7 @@ class CopyProbe {
         info := "sent=" keys " gap_ms=" gap " active=" session.wasActive
             . " side_px=" session.track.sidePx " busy=" (!!DllCall("GetOpenClipboardWindow", "Ptr"))
         seq := this.Sequence()
-        try Send(keys)
+        try GestureActions.SendKeys(session, keys)
         catch as err {
             this.Write("send-error")
             throw err

@@ -178,6 +178,15 @@ for origin in ["MB", "Ctrl+RB", "X2B"] {
     otherTrack.Move(40, 40)
     Expect(otherTrack.path = "↓→", origin " の方向転換は40pxのまま")
 }
+copySession := GestureInput.NewSession("RB", 0, defaults, 0, 0)
+copySession.track.Move(0, 40)
+Expect(GestureActions.copyPressMs = 25 && GestureActions.IsLocalCopy(copySession, defaults["↓"].action), "Windows RB↓ の Ctrl+C は25ms押す")
+Expect(!GestureActions.IsLocalCopy(copySession, "^{Insert}"), "Git Bash のコピーは変更しない")
+copySession.remote := true
+Expect(!GestureActions.IsLocalCopy(copySession, "^c"), "Mac の送信方法は変更しない")
+copySession.remote := false
+copySession.track.Move(160, 40)
+Expect(!GestureActions.IsLocalCopy(copySession, "^c"), "RB↓ 以外の押下時間は変更しない")
 stroke := GesturePath(-100, 0)
 stroke.Move(-100, -39)
 Expect(stroke.path = "", "40px 未満はクリック")
