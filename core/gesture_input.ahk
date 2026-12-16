@@ -297,6 +297,43 @@ class GestureActions {
         }
     }
 
+    static StartDontSleep() {
+        exe := Config.Get("dontsleep", "exe")
+        SplitPath(exe, , &dir, &ext)
+        if ext != "exe" || !FileExist(exe) || DirExist(exe)
+            throw Error("DontSleep が見つかりません。local\local.ini の [dontsleep] の exe を確認してください。")
+        ShellRun(exe, "-bg please_sleep_mode=0 block_standby=1 enable=1", dir)
+    }
+
+    ; Windows に通常のスリープを要求する。既に付与されている電源操作の権限を
+    ; 呼び出しの間だけ有効にし、復帰時や失敗時には元の状態に戻す。
+    static SleepNow() {
+        if !DllCall("Advapi32\OpenProcessToken", "Ptr", -1, "UInt", 0x28, "Ptr*", &token := 0)
+            throw OSError()
+        try {
+            request := Buffer(16, 0)
+            NumPut("UInt", 1, request)
+            if !DllCall("Advapi32\LookupPrivilegeValueW", "Ptr", 0, "Str", "SeShutdownPrivilege", "Ptr", request.Ptr + 4)
+                throw OSError()
+            NumPut("UInt", 2, request, 12)  ; SE_PRIVILEGE_ENABLED
+            previous := Buffer(16, 0)
+            ok := DllCall("Advapi32\AdjustTokenPrivileges", "Ptr", token, "Int", false,
+                "Ptr", request, "UInt", previous.Size, "Ptr", previous, "UInt*", &size := 0)
+            if !ok || A_LastError
+                throw OSError()
+            try {
+                ; 休止・強制・復帰イベント無効化はすべて指定しない。
+                if !DllCall("PowrProf\SetSuspendState", "UChar", 0, "UChar", 0, "UChar", 0, "UChar")
+                    throw OSError()
+            } finally {
+                DllCall("Advapi32\AdjustTokenPrivileges", "Ptr", token, "Int", false,
+                    "Ptr", previous, "UInt", 0, "Ptr", 0, "Ptr", 0)
+            }
+        } finally {
+            DllCall("CloseHandle", "Ptr", token)
+        }
+    }
+
     static QuickAI(region := false) {
         script := EnvGet("USERPROFILE") "\Projects\quickAI\trigger.ahk"
         if !FileExist(script) {

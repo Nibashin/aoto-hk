@@ -95,6 +95,7 @@ local/               その PC だけの状態・設定・ログ（Git 対象外
 | `startup` | `ui_access` | UI アクセス版で起動する |
 | `keyboard` | `side_button_debounce_ms` | マウスのサイドボタンの二重押し防止（ミリ秒）。0 で無効 |
 | `gestures` | `candidate_delay_ms` | マウスを止めてから続きの候補を出すまでのミリ秒数。既定は 250、0 で自動表示を無効化 |
+| `dontsleep` | `exe` | DontSleep の実行ファイルの絶対パス。使用する PC の `local/local.ini` に指定すると電源操作を有効にする |
 | `passthrough` | 任意の名前 | 前面にある間は割り当てを無効にするウィンドウ |
 
 `core/gestures.ahk` の GestureBook.Load で登録ファイルを読み込む。共通設定を `gestures/@home.ahk` または `gestures/@work.ahk` の G で上書きできる。アプリ別の設定が最優先。
@@ -146,6 +147,16 @@ Chrome で F14＋F15（無変換＋変換）を同時押しした場合に限り
   F1 で手動切り替えすると、次に矢印が増えるまでその指定を優先する。
 
 Windows の通常の RB↓ では Ctrl+C を SendEvent で1回送り、キーの押下時間を25msに設定する。診断の有無によらず適用する。Git Bash の Ctrl+Insert、Mac モード、キーボードのコピーは従来どおり。
+
+**DontSleep と即時スリープ（設定した PC のみ）**
+
+`local/local.ini` の `[dontsleep]` に `exe=C:\Tools\DontSleep_x64.exe` のように実際のパスを引用符なしで書く。
+空欄または未設定なら両方の操作を登録しない。Mac モードや共通ジェスチャーを無効にしたアプリでは動作しない。
+
+- 右ドラッグ ↑→↑ で DontSleep をトレイに起動し、スリープ防止をオンにする。
+- 右ドラッグ ↓→↓ でボタンを離すと、確認なしで Windows にスリープを要求する。
+  ↓ の後は右へ 160px 以上動かす。↓→ で離すと従来どおり切り取り。離す前に Esc で取り消せる。
+  DontSleep の設定変更や終了は行わない。
 
 **RB↓ の診断（通常は無効）**
 

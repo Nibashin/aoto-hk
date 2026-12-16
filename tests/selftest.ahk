@@ -177,6 +177,29 @@ sessionGui.Destroy()
 otherGui.Destroy()
 defaults := GestureBook.Resolve("RB", plain)
 Expect(defaults.Count = 21 && defaults["←"].action = "!{Left}", "右ボタン共通設定")
+Expect(!defaults.Has("↑→↑") && !defaults.Has("↓→↓"), "DontSleep 未設定の PC では電源操作を登録しない")
+; テスト用の設定だけで経路と候補を確認する。PC のスリープは実行しない。
+Config.data["dontsleep"] := Map("exe", temp "\missing\DontSleep_x64.exe")
+GestureBook.Load()
+powerEntries := GestureBook.Resolve("RB", plain)
+for sign, arrow in Map(-1, "↑", 1, "↓") {
+    powerPath := GesturePath(0, 0, "RB")
+    powerPath.Move(0, 40 * sign)
+    powerPath.Move(160, 40 * sign)
+    expected := arrow "→" arrow
+    Expect(InStr(powerPath.Hint(powerEntries, true), expected), "電源操作を途中の候補に表示 " expected)
+    powerPath.Move(160, 80 * sign)
+    Expect(powerPath.path = expected && powerEntries.Has(expected) && IsObject(powerEntries[expected].action), "電源操作の経路 " expected)
+    Expect(!GestureBook.Resolve("RB", plain, true).Has(expected), "Mac モードでは電源操作を除外 " expected)
+}
+Expect(powerEntries["↓→"].action = "^x" && InStr(powerEntries["↓→↓"].label, "今すぐ"), "切り取りと即時スリープを区別")
+missingReported := false
+try GestureActions.StartDontSleep()
+catch as err
+    missingReported := InStr(err.Message, "DontSleep が見つかりません")
+Expect(missingReported, "DontSleep の実行ファイルがなければ通知用エラーを返す")
+Config.data.Delete("dontsleep")
+GestureBook.Load()
 Expect(!defaults.Has("←↑→↓") && !defaults.Has("→↑←↓"), "廃止した操作は登録しない")
 Expect(GestureBook.Resolve("Ctrl+RB", plain)["↓"].action = "^!f", "Ctrl+右ボタンの下方向")
 Expect(!GestureBook.Resolve("Ctrl+RB", plain).Has("↑"), "未使用の上方向の分岐は移行しない")
