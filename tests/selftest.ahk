@@ -192,12 +192,18 @@ for sign, arrow in Map(-1, "↑", 1, "↓") {
     Expect(powerPath.path = expected && powerEntries.Has(expected) && IsObject(powerEntries[expected].action), "電源操作の経路 " expected)
     Expect(!GestureBook.Resolve("RB", plain, true).Has(expected), "Mac モードでは電源操作を除外 " expected)
 }
-Expect(powerEntries["↓→"].action = "^x" && InStr(powerEntries["↓→↓"].label, "今すぐ"), "切り取りと即時スリープを区別")
-missingReported := false
-try GestureActions.StartDontSleep()
-catch as err
-    missingReported := InStr(err.Message, "DontSleep が見つかりません")
-Expect(missingReported, "DontSleep の実行ファイルがなければ通知用エラーを返す")
+Expect(powerEntries["↓→"].action = "^x" && InStr(powerEntries["↓→↓"].label, "無操作"), "切り取りと無操作時のスリープを区別")
+Expect(GestureActions.DontSleepArgs(false) = "-bg please_sleep_mode=0 block_standby=1 enable=1", "↑→↑ はスリープ防止")
+sleepArgs := GestureActions.DontSleepArgs(true)
+Expect(InStr(sleepArgs, "enable=1 please_sleep_mode=1") && InStr(sleepArgs, "monitor_mode_slep_sec=300 computer_mode_slep_sec=600")
+    && InStr(sleepArgs, "upcoming_slep_message=1 upcoming_slep_message_sec=60"), "↓→↓ は無操作5分で消灯、10分でスリープ、60秒前に確認")
+for pleaseSleep in [false, true] {
+    missingReported := false
+    try GestureActions.StartDontSleep(pleaseSleep)
+    catch as err
+        missingReported := InStr(err.Message, "DontSleep が見つかりません")
+    Expect(missingReported, "どちらのモードも DontSleep が見つからなければ通知用エラーを返す")
+}
 Config.data.Delete("dontsleep")
 GestureBook.Load()
 Expect(!defaults.Has("←↑→↓") && !defaults.Has("→↑←↓"), "廃止した操作は登録しない")

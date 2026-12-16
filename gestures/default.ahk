@@ -21,7 +21,7 @@ G("RB", "↓←", "Enter", "{Enter}")
 G("RB", "↓→", "切り取り", "^x")
 ; この PC に DontSleep の場所を設定した場合のみ、電源操作を有効にする。
 if Config.Get("dontsleep", "exe") != "" {
-    G("RB", "↑→↑", "DontSleep：スリープ防止オン", (*) => GestureActions.StartDontSleep())
-    G("RB", "↓→↓", "PC を今すぐスリープ", (*) => GestureActions.SleepNow())
+    G("RB", "↑→↑", "DontSleep：スリープ防止オン", (*) => GestureActions.StartDontSleep(false))
+    G("RB", "↓→↓", "DontSleep：無操作で5分後に消灯、10分後にスリープ", (*) => GestureActions.StartDontSleep(true))
 }
 G("RB", "LB", "ウィンドウを閉じる", (hwnd) => PostMessage(0x10, 0, 0,, hwnd))
