@@ -27,6 +27,8 @@ class GestureInput {
             Hotkey("*" (extra = "LB" ? "LButton" : extra), ObjBindMethod(this, "Combine", extra))
         }
         HotIf()
+        if !smoke
+            CopyProbe.Start()
         this.ready := !smoke
     }
 
@@ -87,8 +89,10 @@ class GestureInput {
         session := this.pending
         session.key := key
         session.checkCopy := !session.remote && base = "RB" && Config.Get("diagnostics", "rb_copy") = "1"
-        if session.checkCopy
+        if session.checkCopy {
             session.wasActive := !!WinActive(session.hwnd)
+            session.selStart := session.wasActive ? CopyProbe.Selection(session.hwnd) : "unknown"
+        }
         this.active := session
         try {
             if !WinActive(session.hwnd)

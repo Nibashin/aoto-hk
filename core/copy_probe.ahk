@@ -1,5 +1,32 @@
 ; RB↓ の切り分け専用。クリップボードは開かず、更新番号の変化だけを観測する。
 class CopyProbe {
+    static workerPID := 0
+
+    static Start() {
+        if Config.Get("diagnostics", "rb_copy") != "1"
+            return
+        try {
+            Run('"' A_AhkPath '" /ErrorStdOut "' A_ScriptDir '\core\selection_worker.ahk" ' A_ScriptHwnd,
+                A_ScriptDir, "Hide", &pid)
+            this.workerPID := pid
+        }
+    }
+
+    static SelectionName(code) => code = 2 ? "yes" : code = 1 ? "no" : "unknown"
+
+    static Selection(target) {
+        try {
+            worker := DllCall("GetProp", "Ptr", A_ScriptHwnd, "Str", "aoto-hk.Selection", "Ptr")
+            if !worker || !this.workerPID || !WinActive(target)
+                return "unknown"
+            DllCall("GetWindowThreadProcessId", "Ptr", worker, "UInt*", &pid := 0)
+            if pid = this.workerPID && DllCall("SendMessageTimeoutW", "Ptr", worker, "UInt", 0x8001,
+                "Ptr", target, "Ptr", A_ScriptHwnd, "UInt", 0x23, "UInt", 30, "Ptr*", &result := 0)
+                return this.SelectionName(result)
+        }
+        return "unknown"
+    }
+
     static last := 0
     static pending := 0
     static timer := (*) => CopyProbe.Poll()
@@ -17,12 +44,14 @@ class CopyProbe {
     }
 
     static Skip(session, reason) {
-        this.Write("skip=" reason " path=" session.track.path " side_px=" session.track.sidePx " active=" session.wasActive)
+        this.Write("skip=" reason " path=" session.track.path " side_px=" session.track.sidePx " active=" session.wasActive
+            . " sel_start=" session.selStart " sel_send=skipped")
     }
 
     static SendCopy(session, keys) {
         if this.pending
             this.Finish("next-copy")
+        selection := this.Selection(session.hwnd)
         if !WinActive(session.hwnd) || Context.IsPassthrough() || RemoteMac.Active() {
             this.Skip(session, "focus-or-mode")
             return
@@ -31,11 +60,12 @@ class CopyProbe {
         gap := this.last ? (now - this.last) & 0xFFFFFFFF : -1
         this.last := now
         info := "sent=" keys " gap_ms=" gap " active=" session.wasActive
+            . " sel_start=" session.selStart " sel_send=" selection
             . " side_px=" session.track.sidePx " busy=" (!!DllCall("GetOpenClipboardWindow", "Ptr"))
         seq := this.Sequence()
         try GestureActions.SendKeys(session, keys)
         catch as err {
-            this.Write("send-error")
+            this.Write("send-error sel_start=" session.selStart " sel_send=" selection)
             throw err
         }
         this.pending := {seq: seq, start: now, info: info}

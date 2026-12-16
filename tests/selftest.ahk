@@ -134,6 +134,10 @@ Expect(tableOk, "キー割り当ての表に、欠けや重複がない")
 Expect(Type(Keyboard.Modifiers()) = "String", "修飾キーの読み取りが動く")
 
 ; --- ジェスチャー（実際の入力やアクションの実行はしない） -----------------------
+workerPath := A_ScriptDir "\..\core\selection_worker.ahk"
+Expect(RunWait('"' A_AhkPath '" /ErrorStdOut /validate "' workerPath '"',, "Hide") = 0, "選択状態の診断プロセスの構文")
+Expect(CopyProbe.SelectionName(2) = "yes" && CopyProbe.SelectionName(1) = "no", "非空の選択とカーソルのみを区別")
+Expect(CopyProbe.SelectionName(0) = "unknown" && CopyProbe.Selection(0) = "unknown", "判定不可は未選択と区別")
 Expect(CopyProbe.Downward(3, 20) && !CopyProbe.Downward(42, 10), "RB↓ の短距離候補")
 Expect(CopyProbe.Result(10, 11, 0) = "changed", "コピー直後の更新")
 Expect(CopyProbe.Result(10, 10, 1499) = "" && CopyProbe.Result(10, 10, 1500) = "unchanged", "更新待ちと時間切れ")
