@@ -1,15 +1,17 @@
 #Include copy_probe.ahk
+#Include gesture_hint.ahk
 
 class GestureInput {
     static active := 0
     static ready := false
     static timer := 0
-    static hintTimer := 0
+    static candidateDelay := 250
 
     static Init(smoke := false) {
         GestureBook.Load()
+        delay := Config.Get("gestures", "candidate_delay_ms", "250")
+        this.candidateDelay := IsInteger(delay) && delay >= 0 ? Integer(delay) : 250
         this.timer := ObjBindMethod(this, "Poll")
-        this.hintTimer := ObjBindMethod(this, "Follow")
         CoordMode("Mouse", "Screen")
         for base, key in GestureBook.keys {
             HotIf(ObjBindMethod(this, "CanBegin", base))
@@ -79,7 +81,9 @@ class GestureInput {
     }
 
     static NewSession(trigger, hwnd, entries, x, y, remote := false, start := "") {
-        return {remote: remote, trigger: trigger, hwnd: hwnd, entries: entries, track: GesturePath(x, y, start != "" ? start : trigger), showList: false, leftHeld: false}
+        return {remote: remote, trigger: trigger, hwnd: hwnd, entries: entries,
+            track: GesturePath(x, y, start != "" ? start : trigger), leftHeld: false,
+            candidates: GestureCandidates(this.candidateDelay)}
     }
 
     static Begin(base, key, *) {
@@ -99,11 +103,10 @@ class GestureInput {
                 WinActivate(session.hwnd)
         }
         SetTimer(this.timer, GesturePath.interval)
-        SetTimer(this.hintTimer, 10)
         this.Poll()
     }
 
-    static Poll() {
+    static Poll(refresh := true) {
         Critical()
         session := this.active
         if !session || session.track.cancelled
@@ -113,35 +116,31 @@ class GestureInput {
             return
         }
         MouseGetPos(&x, &y)
-        old := session.track.path
         session.track.Move(x, y)
         if session.HasOwnProp("checkCopy") && session.checkCopy
             && CopyProbe.Downward(x - session.track.startX, y - session.track.startY)
             session.sawDown := true
-        if old != session.track.path || session.track.cancelled {
-            session.showList := false
-            this.Follow()
-        }
+        if refresh && (session.track.cancelled || session.candidates.Update(session.track.path, x, y, A_TickCount))
+            this.RefreshHint()
     }
 
     static ToggleList(*) {
+        Critical()
         if this.active {
-            this.active.showList := !this.active.showList
-            this.Follow()
+            this.active.candidates.Toggle()
+            this.RefreshHint()
         }
     }
 
-    static Follow() {
-        Critical()
+    static RefreshHint() {
         session := this.active
-        if !session || session.track.cancelled || (session.track.path = "" && !session.showList && !session.leftHeld) {
+        if !session || session.track.cancelled || (session.track.path = "" && !session.candidates.visible && !session.leftHeld) {
             GestureHint.Hide()
             return
         }
-        MouseGetPos(&x, &y)
         message := session.leftHeld && session.track.path = "" ? "RB + LB : " session.entries["LB"].label
-            : session.track.Hint(session.entries, session.showList)
-        GestureHint.Show(message, x, y)
+            : session.track.Hint(session.entries, session.candidates.visible)
+        GestureHint.Show(message)
     }
 
     static Cancel(*) {
@@ -153,8 +152,6 @@ class GestureInput {
     static Reset() {
         if this.timer
             SetTimer(this.timer, 0)
-        if this.hintTimer
-            SetTimer(this.hintTimer, 0)
         this.active := 0
         GestureHint.Hide()
     }
@@ -173,7 +170,7 @@ class GestureInput {
         session := this.active
         if extra = "LB" {
             session.leftHeld := true
-            this.Follow()
+            this.RefreshHint()
             return
         }
         this.Cancel()
@@ -185,7 +182,7 @@ class GestureInput {
         session := this.active
         if !session || (session.key != key && !(key = "LButton" && session.leftHeld))
             return
-        this.Poll()
+        this.Poll(false)  ; 解放時の最終判定では、すぐに消すナビを描画しない。
         if session.leftHeld {
             ; 最初に離した時点で確定。移動や Esc で取り消したら閉じない。
             closeWindow := !session.track.cancelled && session.track.path = ""
@@ -249,49 +246,6 @@ class GestureInput {
             }
         } catch as err {
             TrayTip(err.Message, "ジェスチャーを実行できません")
-        }
-    }
-}
-
-; 旧版の詳細ナビ（UseExNavi=3）。表示だけを更新し、マウス入力は透過する。
-class GestureHint {
-    static panel := 0
-    static text := ""
-
-    static Build(message) {
-        panel := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x08000020")
-        panel.BackColor := "000000"
-        panel.MarginX := 6
-        panel.MarginY := 3
-        panel.SetFont("s11 cFFFFFF", "メイリオ")
-        panel.AddText("+0x80", message)
-        panel.Show("Hide AutoSize")
-        WinSetTransparent(220, panel.Hwnd)
-        return panel
-    }
-
-    static Show(message, x, y) {
-        if message = "" {
-            this.Hide()
-            return
-        }
-        margin := Round(14 * A_ScreenDPI / 96)
-        x += margin
-        y += margin
-        if message != this.text {
-            this.Hide()
-            this.panel := this.Build(message)
-            this.text := message
-            this.panel.Show("NA x" x " y" y)
-        } else
-            WinMove(x, y,,, this.panel.Hwnd)
-    }
-
-    static Hide() {
-        if this.panel {
-            this.panel.Destroy()
-            this.panel := 0
-            this.text := ""
         }
     }
 }
